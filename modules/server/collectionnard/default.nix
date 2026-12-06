@@ -47,7 +47,7 @@ let
   securityHeaders = ''
     add_header X-Content-Type-Options nosniff always;
     add_header X-Frame-Options DENY always;
-    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Referrer-Policy no-referrer always;
     add_header Permissions-Policy "camera=(self), microphone=(), geolocation=()" always;
     add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
   '';
@@ -195,6 +195,8 @@ with types;
     # Équivalent de web/nginx.conf : SPA statique + proxy de l'API
     services.nginx = {
       enable = true;
+      # Journal d'accès sans query string (jetons de partage, d'invitation et de lien d'ami) :
+      # format commun de modules/server/nginx
       virtualHosts.${cfg.hostName} = {
         root        = cfg.webPackage;
         extraConfig = ''

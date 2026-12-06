@@ -16,9 +16,15 @@ config.shincraft
 │  │  ├──enable  = Activate kanata keyboard remapping (space + jkl; = arrows)
 │  │  └──devices = Claviers pris en charge (défaut : tous)
 │  ├──vaapi         = Hardware Accelerators (Intel VA-API)
+│  ├──ssh
+│  │  ├──enable    = Serveur SSH durci : clés uniquement, échange de clés post-quantique (voir docs/ssh.md)
+│  │  ├──keyTypes  = Types de clés utilisateur acceptés (défaut : ML-DSA-44 + Ed25519 hybride, Ed25519, FIDO2)
+│  │  └──allowFrom = Réseaux autorisés à joindre SSH (défaut : tous)
 │  ├──sops
-│  │  ├──enable          = Secrets chiffrés avec sops-nix (clé SSH host)
-│  │  └──defaultSopsFile = Fichier sops du host (voir docs/secrets.md)
+│  │  ├──enable          = Secrets chiffrés avec sops-nix (clé SSH host ou ageKeyFile)
+│  │  ├──defaultSopsFile = Fichier sops du host (voir docs/secrets.md)
+│  │  ├──ageKeyFile      = Clé age du host (age-keygen -pq, post-quantique) à la place de la clé SSH host
+│  │  └──postQuantum     = Refuse les fichiers sops ayant un destinataire non post-quantique
 │  ├──backup
 │  │  ├──enable    = Sauvegardes restic vers S3, un dépôt + une clé par service
 │  │  ├──bucket    = Bucket commun (dépôts <bucket>/<host>/<job>)
@@ -29,7 +35,7 @@ config.shincraft
 │  │  ├──pruneOpts = Rétention (défaut : 7 jours, 4 semaines, 6 mois)
 │  │  └──jobs."<job>" = Remplis par les modules (nextcloud, kanidm, romm, collectionnard) : paths, postgresDatabases, prepareCommand, pruneOpts, enable
 │  └──proxmoxGuest
-│     ├──enable      = Profil de VM invitée Proxmox (agent QEMU, virtio, SSH, bootloader)
+│     ├──enable      = Profil de VM invitée Proxmox (agent QEMU, virtio, SSH durci, bootloader)
 │     ├──firmware    = "bios" (grub) ou "uefi" (systemd-boot), obligatoire
 │     ├──device      = Disque système (défaut : scsi0)
 │     ├──disko       = Partitionne le disque système avec disko (nixos-anywhere)
@@ -102,11 +108,12 @@ config.shincraft
 
 `nixosModules.server` s'importe toujours avec `nixosModules.general` : les modules serveur
 s'appuient sur `shincraft.system.sops` (secrets) et `shincraft.system.backup` (sauvegardes).
+Tout nginx d'une machine serveur journalise chemin et Referer sans leur query string (jetons).
 
 ```
 config.shincraft.server
 ├──nginx
-│  ├──enable = Install nginx with SSL/TLS configuration
+│  ├──enable = Install nginx with SSL/TLS configuration (certificats Let's Encrypt ECDSA P-384)
 │  ├──mail   = Email for ACME/Let's Encrypt certificates
 │  ├──domain."<domaine>"."<sous-domaine>"
 │  │  ├──host        = Backend host (default: www)
@@ -114,6 +121,8 @@ config.shincraft.server
 │  │  ├──protocol    = Backend protocol: http (default) or https
 │  │  ├──maxBodySize = client_max_body_size (ex. "16G")
 │  │  └──allowFrom   = Allowed networks, others get 403 (ex. VPN)
+│  ├──rejectUnknownHosts = Host inconnu : connexion fermée (444) et TLS refusé (défaut : true)
+│  ├──hstsMaxAge         = HSTS des sous-domaines sauf si le backend envoie le sien (défaut : 1 an, null : aucun)
 │  ├──jsonLog = Journal d'accès JSON en plus (/var/log/nginx/access.json.log, défaut : true)
 │  └──fail2ban
 │     ├──enable      = Bannir les clients qui scannent nginx (4xx en rafale, chemins sensibles .env/.git/wp-…) + prison sshd
@@ -121,6 +130,7 @@ config.shincraft.server
 │     ├──maxRetry    = Réponses 4xx tolérées par client en 10 min (défaut : 20)
 │     ├──ignorePaths = Chemins ignorés par nginx-scan et nginx-sensitive (défaut : WebDAV Nextcloud)
 │     └──bantime     = Premier bannissement (défaut : "1h", double à chaque récidive)
+├──reverseProxies = Reverse proxies d'une autre machine, seuls à joindre le port 80 ouvert par openFirewall (iptables)
 ├──jellyfin
 │  ├──enable       = Install Jellyfin media server (+ Seerr), active system.vaapi par défaut
 │  └──openFirewall = Ouvrir les ports de Jellyfin et Seerr (défaut : false, passer par nginx)
@@ -267,7 +277,8 @@ ssh = {
 nix flake check
 ```
 
-Deux configurations synthétiques dans [tests/](tests/) (poste de travail, serveur) activent les
+Trois configurations synthétiques dans [tests/](tests/) (poste de travail, serveur, machine de
+services derrière un reverse proxy) activent les
 options et vérifient le résultat de l'évaluation : firewall fermé par défaut, secrets sops déclarés,
 jobs de sauvegarde, reverse proxy… Rien n'est construit. Toute option ajoutée ou modifiée doit y
 être couverte.
@@ -322,6 +333,11 @@ Ce flake inclut également des packages personnalisés :
 
 Création de la VM, installation avec nixos-anywhere et mises à jour à distance :
 voir [docs/proxmox.md](docs/proxmox.md).
+
+### SSH
+
+Serveur SSH durci (activé par `proxmoxGuest`) et exigences pour les clés des utilisateurs :
+voir [docs/ssh.md](docs/ssh.md).
 
 ### Nextcloud
 

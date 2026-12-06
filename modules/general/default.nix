@@ -156,8 +156,34 @@ in
           };
         };
         vaapi         = mkEnableOption "Hardware Accelerators (Intel VA-API)";
+        ssh           = {
+          enable    = mkEnableOption "Serveur SSH durci : clés uniquement, échange de clés post-quantique, algorithmes restreints";
+          keyTypes  = mkOption {
+            type        = listOf (enum [
+              "ssh-mldsa44-ed25519" "ssh-ed25519" "sk-ssh-ed25519@openssh.com" "sk-ecdsa-sha2-nistp256@openssh.com"
+              "ecdsa-sha2-nistp256" "ecdsa-sha2-nistp384" "ecdsa-sha2-nistp521" "ssh-rsa"
+            ]);
+            default     = [ "ssh-mldsa44-ed25519" "ssh-ed25519" "sk-ssh-ed25519@openssh.com" "sk-ecdsa-sha2-nistp256@openssh.com" ];
+            example     = [ "ssh-mldsa44-ed25519" ];
+            description = ''
+              Types de clés publiques acceptés pour tous les utilisateurs : hybride post-quantique
+              ML-DSA-44 + Ed25519, Ed25519 et clés matérielles FIDO2 par défaut. Une clé déclarée d'un
+              autre type fait échouer l'évaluation, avec les exigences à respecter. `ssh-rsa` : 3072 bits
+              minimum, vérifiés par sshd.
+            '';
+          };
+          allowFrom = mkOption {
+            type        = listOf str;
+            default     = [];
+            example     = [ "192.168.1.0/24" "10.8.0.0/24" ];
+            description = ''
+              Adresses ou réseaux autorisés à joindre SSH (LAN d'administration, VPN), filtrés par le
+              pare-feu iptables. Liste vide : port ouvert à tous (`openFirewall`).
+            '';
+          };
+        };
         sops          = {
-          enable          = mkEnableOption "Secrets chiffrés avec sops-nix (déchiffrés par la clé SSH host)";
+          enable          = mkEnableOption "Secrets chiffrés avec sops-nix (déchiffrés par la clé SSH host ou une clé age du host)";
           defaultSopsFile = mkOption {
             type        = nullOr path;
             default     = null;
@@ -167,6 +193,19 @@ in
               sous des noms fixes (`nextcloud/s3-secret`, `romm/db-password`…).
             '';
           };
+          ageKeyFile      = mkOption {
+            type        = nullOr str;
+            default     = null;
+            example     = "/var/lib/sops-nix/key.txt";
+            description = ''
+              Clé age du host, hors du store, générée avec `age-keygen -pq` (hybride ML-KEM-768 + X25519,
+              post-quantique). Elle remplace la clé SSH host. `null` : clé SSH host convertie en clé age
+              (X25519 seul).
+            '';
+          };
+          postQuantum     = mkEnableOption ''
+            refus à l'évaluation des fichiers sops du host qui ont un destinataire non post-quantique
+            (autre que `age1pq1…`) ; exige `ageKeyFile`'';
         };
         backup        = {
           enable    = mkEnableOption "Sauvegardes restic vers S3 (un dépôt et une clé de chiffrement par service)";

@@ -20,6 +20,7 @@
         };
       };
       system.kanata.enable = true;
+      system.ssh = { enable = true; keyTypes = [ "ssh-ed25519" "ssh-rsa" ]; };
       shell = {
         zsh = {
           enable        = true;
@@ -59,8 +60,10 @@
           };
         };
         autre.user-config = {
-          uid                = 1001;
-          hashedPasswordFile = "/var/lib/secrets/autre";
+          uid                    = 1001;
+          hashedPasswordFile     = "/var/lib/secrets/autre";
+          # Clé précédée d'options : son type est quand même reconnu
+          openssh.authorizedKeys = [ ''from="192.168.1.0/24" ssh-rsa AAAATEST autre@ancien'' ];
         };
       };
     };
@@ -88,6 +91,10 @@
       motDePasseFichier = config.users.users.autre.hashedPasswordFile == "/var/lib/secrets/autre"
                           && !(config.sops.secrets ? "users/autre-password");
       clesSsh          = config.users.users.moi.openssh.authorizedKeys.keys == [ "ssh-ed25519 AAAATEST moi@poste" ];
+      # RSA accepté explicitement : signatures SHA-2 seulement, 3072 bits minimum ; port ouvert sans allowFrom
+      sshRsa           = let s = config.services.openssh; in
+                         s.settings.PubkeyAcceptedAlgorithms == "ssh-ed25519,rsa-sha2-512,rsa-sha2-256"
+                         && s.settings.RequiredRSASize == 3072 && s.openFirewall;
       uidDistincts     = config.users.users.moi.uid == 1000 && config.users.users.autre.uid == 1001;
       vscodeActif      = hm.programs.vscode.enable;
       sshAliasOpenssh  = (sshBlock "srv").HostName == "192.168.1.10";

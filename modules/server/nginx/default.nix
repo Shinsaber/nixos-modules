@@ -36,11 +36,36 @@ let
       };
     };
   };
+
+  # Posés seulement si le backend n'a pas les siens (valeur vide : pas d'en-tête). Avec deux
+  # Referrer-Policy, le navigateur applique le dernier reçu, celui du proxy.
+  securityHeaders = ''
+    # Minimize information leaked to other domains
+    add_header Referrer-Policy $shincraft_referrer_policy;
+
+    # Disable embedding as a frame
+    #add_header X-Frame-Options DENY;
+
+    # Prevent injection of code in other mime types (XSS Attacks)
+    add_header X-Content-Type-Options $shincraft_nosniff;
+  '';
 in
 with lib;
 with types;
 {
   options.shincraft.server = {
+    reverseProxies = mkOption {
+      default     = [];
+      type        = listOf str;
+      example     = [ "192.168.1.10" ];
+      description = ''
+        Reverse proxies (sur une autre machine) devant les services web de cette machine. Si la liste
+        n'est pas vide, le port 80 ouvert par les `openFirewall` (Nextcloud, ONLYOFFICE, Collectionnard…)
+        n'accepte plus que ces adresses et les interfaces de confiance : le reste du réseau ne peut plus
+        contourner le proxy (HTTP en clair, sans fail2ban). Pare-feu iptables uniquement.
+      '';
+    };
+
     nginx =  {
       enable = mkEnableOption "Install nginx in the system";
       mail = mkOption {
@@ -54,6 +79,25 @@ with types;
         type        = attrsOf ( attrsOf ( submodule subDomainModule ) );
         example     = { "domain.tld"."www" = { host = "127.0.0.1"; port = 8080; }; };
         description = "Reverse proxy par domaine puis sous-domaine";
+      };
+      rejectUnknownHosts = mkOption {
+        default     = true;
+        type        = bool;
+        description = ''
+          Vhost par défaut qui ferme la connexion sans réponse (444) et refuse la poignée de main TLS
+          quand le `Host` ne correspond à aucun sous-domaine : sinon le premier vhost sert les scanners
+          qui visent l'adresse IP.
+        '';
+      };
+      hstsMaxAge = mkOption {
+        default     = 31536000;
+        type        = nullOr ints.unsigned;
+        example     = 63072000;
+        description = ''
+          Durée (secondes) de l'en-tête HSTS des sous-domaines, tous en HTTPS forcé avec un certificat
+          Let's Encrypt (sans `includeSubDomains`) ; celui du backend est gardé s'il en envoie un.
+          `null` : pas d'en-tête ; `0` : demande aux navigateurs d'oublier un HSTS déjà reçu.
+        '';
       };
       jsonLog = mkOption {
         default     = true;
@@ -102,9 +146,57 @@ with types;
   };
 
   config = mkMerge [
+    # Tout nginx d'une machine serveur (proxy ou services). Format « combined » suivi du vhost, du
+    # statut du backend et de la durée : les filtres fail2ban (ancrés en début de ligne) restent
+    # compatibles. Chemin et Referer journalisés sans leur query string : des jetons y passent
+    # (liens de partage ou d'invitation, `api_key` de Jellyfin, `code` OIDC…).
+    (mkIf config.services.nginx.enable {
+      services.nginx.commonHttpConfig = ''
+        map $request_uri $shincraft_path {
+          "~^([^?]*)" $1;
+        }
+        map $http_referer $shincraft_referer {
+          "~^([^?]*)" $1;
+        }
+        log_format shincraft '$remote_addr - $remote_user [$time_local] "$request_method $shincraft_path $server_protocol" '
+                             '$status $body_bytes_sent "$shincraft_referer" "$http_user_agent" '
+                             '"$host" $upstream_status $request_time';
+        access_log /var/log/nginx/access.log shincraft;
+      '';
+    })
+
+    # Services derrière un reverse proxy : règles insérées en tête de nixos-fw (recréée à chaque
+    # rechargement du pare-feu), avant les ports ouverts par openFirewall. Chaque `-I` passe devant
+    # les précédentes : la liste est inversée pour évaluer interfaces de confiance, proxies, refus.
+    (mkIf (cfg.reverseProxies != [] && elem 80 config.networking.firewall.allowedTCPPorts) {
+      networking.firewall.extraCommands = concatStringsSep "\n" (reverseList (
+        map (iface: "ip46tables -I nixos-fw -p tcp --dport 80 -i ${iface} -j nixos-fw-accept")
+          config.networking.firewall.trustedInterfaces
+        ++ map (ip: "${if hasInfix ":" ip then "ip6tables" else "iptables"} -I nixos-fw -p tcp --dport 80 -s ${ip} -j nixos-fw-accept")
+          cfg.reverseProxies
+        ++ [ "ip46tables -I nixos-fw -p tcp --dport 80 -j nixos-fw-log-refuse" ]
+      )) + "\n";
+    })
+
+    (mkIf (cfg.reverseProxies != []) {
+      assertions = [
+        {
+          assertion = !config.networking.nftables.enable;
+          message   = "shincraft.server.reverseProxies : seul le pare-feu iptables est géré (networking.nftables.enable = false).";
+        }
+        {
+          assertion = !cfg.nginx.enable;
+          message   = "shincraft.server.reverseProxies : cette machine est le reverse proxy (shincraft.server.nginx), son port 80 doit rester ouvert pour Let's Encrypt.";
+        }
+      ];
+    })
+
     (mkIf cfg.nginx.enable {
       security.acme.acceptTerms = true;
       security.acme.defaults.email = cfg.nginx.mail;
+      # Clés de certificat ECDSA P-384 (recommandation de Let's Encrypt) au lieu de P-256 ; changer
+      # de type fait commander de nouveaux certificats au déploiement suivant
+      security.acme.defaults.keyType = mkDefault "ec384";
       networking.firewall = {
         allowedTCPPorts = [
           80
@@ -120,36 +212,39 @@ with types;
         recommendedProxySettings = true;
         recommendedTlsSettings = true;
 
-        # Only allow PFS-enabled ciphers with AES256
-        sslCiphers = "AES256+EECDH:AES256+EDH:!aNULL";
+        # TLS 1.2 : échange de clés ECDHE et chiffrement authentifié (AEAD) à clé de 256 bits
+        # uniquement ; plus de CBC, de SHA-1, de CCM ni de DHE. Sans effet sur TLS 1.3.
+        sslCiphers = mkDefault [
+          "ECDHE-ECDSA-AES256-GCM-SHA384" "ECDHE-ECDSA-CHACHA20-POLY1305"
+          "ECDHE-RSA-AES256-GCM-SHA384"   "ECDHE-RSA-CHACHA20-POLY1305"
+        ];
         
-        # Format « combined » suivi du vhost, du statut du backend et de la durée : les filtres
-        # fail2ban (ancrés en début de ligne) restent compatibles.
-        commonHttpConfig = ''
-          log_format shincraft '$remote_addr - $remote_user [$time_local] "$request" '
-                               '$status $body_bytes_sent "$http_referer" "$http_user_agent" '
-                               '"$host" $upstream_status $request_time';
-          access_log /var/log/nginx/access.log shincraft;
-        '' + optionalString cfg.nginx.jsonLog ''
+        # Journal texte : bloc commun à tout nginx, plus haut
+        commonHttpConfig = optionalString cfg.nginx.jsonLog ''
           log_format shincraft_json escape=json '{"time":"$time_iso8601","remote_addr":"$remote_addr",'
-            '"remote_user":"$remote_user","host":"$host","method":"$request_method","uri":"$request_uri",'
+            '"remote_user":"$remote_user","host":"$host","method":"$request_method","uri":"$shincraft_path",'
             '"protocol":"$server_protocol","status":$status,"body_bytes_sent":$body_bytes_sent,'
             '"request_time":$request_time,"upstream_addr":"$upstream_addr","upstream_status":"$upstream_status",'
-            '"upstream_response_time":"$upstream_response_time","referer":"$http_referer",'
+            '"upstream_response_time":"$upstream_response_time","referer":"$shincraft_referer",'
             '"user_agent":"$http_user_agent","request_id":"$request_id"}';
           access_log /var/log/nginx/access.json.log shincraft_json;
         '';
 
         appendHttpConfig = ''
-          # Minimize information leaked to other domains
-          add_header 'Referrer-Policy' 'origin-when-cross-origin';
-
-          # Disable embedding as a frame
-          #add_header X-Frame-Options DENY;
-
-          # Prevent injection of code in other mime types (XSS Attacks)
-          add_header X-Content-Type-Options nosniff;
-        '';
+          map $upstream_http_referrer_policy $shincraft_referrer_policy {
+            ""      strict-origin-when-cross-origin;
+            default "";
+          }
+          map $upstream_http_x_content_type_options $shincraft_nosniff {
+            ""      nosniff;
+            default "";
+          }
+        '' + optionalString (cfg.nginx.hstsMaxAge != null) ''
+          map $upstream_http_strict_transport_security $shincraft_hsts {
+            ""      "max-age=${toString cfg.nginx.hstsMaxAge}";
+            default "";
+          }
+        '' + securityHeaders;
 
         virtualHosts = mkMerge [
           (listToAttrs ( flatten (
@@ -160,6 +255,10 @@ with types;
                   value = {
                     enableACME = true;
                     forceSSL = true;
+                    # Un add_header du server masque ceux du bloc http : les reprendre
+                    extraConfig = securityHeaders + optionalString (cfg.nginx.hstsMaxAge != null) ''
+                      add_header Strict-Transport-Security $shincraft_hsts always;
+                    '';
                     locations."/" = {
                       proxyPass = "${config.protocol}://${config.host}:${toString config.port}";
                       proxyWebsockets = true; # needed if you need to use WebSocket
@@ -176,6 +275,15 @@ with types;
               )
             )
           )))
+          # Host inconnu (scanners qui visent l'IP…) : connexion fermée sans réponse et poignée de
+          # main TLS refusée, au lieu d'être servi par le premier vhost
+          (mkIf cfg.nginx.rejectUnknownHosts {
+            "_" = {
+              default     = true;
+              rejectSSL   = true;
+              extraConfig = "return 444;";
+            };
+          })
         ];
       };
     })

@@ -14,6 +14,7 @@ let
   cases = {
     workstation = import ./workstation.nix;
     server      = import ./server.nix;
+    backend     = import ./backend.nix;
   };
 
   mkCheck = name: case:
@@ -26,7 +27,9 @@ let
           case.module
         ] ++ lib.optional (case.server or false) self.nixosModules.server;
       };
-      results = case.checks { inherit (sys) config pkgs; inherit lib; };
+      # `extendModules` : seulement pour les cas qui le demandent (vérifier qu'une erreur est levée)
+      args    = { inherit (sys) config pkgs extendModules; inherit lib; };
+      results = case.checks (builtins.intersectAttrs (lib.functionArgs case.checks) args);
       failed  = lib.filter (n: !results.${n}) (lib.attrNames results);
       # Force l'évaluation complète du système sans en faire une dépendance de build
       drvPath = builtins.unsafeDiscardStringContext sys.config.system.build.toplevel.drvPath;

@@ -13,7 +13,8 @@ Les valeurs ci-dessous sont des exemples (`mavm`, `mondomaine.fr`, `192.168.1.50
 ## Le module `shincraft.system.proxmoxGuest`
 
 Il regroupe ce que toute VM Proxmox répète : agent QEMU, pilotes virtio dans l'initrd,
-`acpid`, SSH, bootloader, et en option le partitionnement du disque système.
+`acpid`, SSH durci (clés uniquement, voir [ssh.md](ssh.md)), bootloader, et en option le
+partitionnement du disque système.
 
 | Option        | Rôle                                                                              |
 |---------------|-----------------------------------------------------------------------------------|
@@ -199,19 +200,24 @@ ssh-copy-id root@192.168.1.50
 
 ### Secrets sops
 
-Si le host utilise `shincraft.system.sops`, sa clé SSH host est sa clé de déchiffrement :
-la générer **avant** l'installation, pour que les secrets fonctionnent dès le premier démarrage.
+Si le host utilise `shincraft.system.sops`, préparer sa clé de déchiffrement **avant**
+l'installation, pour que les secrets fonctionnent dès le premier démarrage.
 
 ```sh
 tmp=$(mktemp -d)
+# Clé age post-quantique (recommandé, avec `ageKeyFile = "/var/lib/sops-nix/key.txt"`) :
+install -d -m 700 "$tmp/var/lib/sops-nix"
+nix shell nixpkgs#age -c age-keygen -pq -o "$tmp/var/lib/sops-nix/key.txt"   # → Public key: age1pq1…
+
+# Ou, sans `ageKeyFile`, la clé SSH host (X25519 seul) :
 install -d -m 755 "$tmp/etc/ssh"
 ssh-keygen -t ed25519 -N "" -C "root@mavm" -f "$tmp/etc/ssh/ssh_host_ed25519_key"
 nix shell nixpkgs#ssh-to-age -c ssh-to-age < "$tmp/etc/ssh/ssh_host_ed25519_key.pub"   # → age1…
 ```
 
-Ajouter la clé `age1…` dans le `.sops.yaml` du dépôt des hosts, puis créer le fichier de
-secrets du host (`sops secrets/mavm.yaml`), ou lancer `sops updatekeys` s'il existe déjà
-(voir [secrets.md](secrets.md)).
+Ajouter la clé publique (`age1pq1…` ou `age1…`) dans le `.sops.yaml` du dépôt des hosts, puis
+créer le fichier de secrets du host (`sops secrets/mavm.yaml`), ou lancer `sops updatekeys`
+s'il existe déjà (voir [secrets.md](secrets.md)).
 
 ### Lancer l'installation
 
@@ -221,7 +227,7 @@ Depuis le dépôt des hosts, sur le poste :
 nix run github:nix-community/nixos-anywhere -- \
   --flake .#mavm \
   --target-host root@192.168.1.50 \
-  --extra-files "$tmp"     # seulement avec sops : dépose la clé host préparée
+  --extra-files "$tmp"     # seulement avec sops : dépose la clé préparée
 rm -rf "$tmp"
 ```
 
@@ -283,6 +289,10 @@ Pour le **premier** déploiement à distance, root n'a pas encore la clé. Deux 
 - la déposer une fois à la main sur la VM :
   `sudo install -Dm600 /dev/stdin /root/.ssh/authorized_keys <<< "ssh-ed25519 AAAA… moi@poste"` ;
 - ou faire ce premier `nixos-rebuild switch` directement sur la VM.
+
+Une fois le module appliqué, cette clé déposée à la main n'est plus lue : seules les clés
+déclarées dans Nix (`rootSshKeys`, `user-config.openssh.authorizedKeys`) ouvrent un accès, et
+la connexion par mot de passe est coupée (voir [ssh.md](ssh.md#migrer-un-host-existant)).
 
 Ensuite, `nixos-rebuild switch --flake .#<host> --target-host root@<host>` fonctionne comme
 pour une nouvelle VM.

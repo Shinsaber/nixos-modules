@@ -14,8 +14,8 @@ with lib;
       services = {
         qemuGuest.enable = true;
         acpid.enable     = true;
-        openssh.enable   = true;
       };
+      shincraft.system.ssh.enable = mkDefault true;
 
       boot.initrd.availableKernelModules = [
         "ata_piix" "uhci_hcd" "sd_mod" "sr_mod"

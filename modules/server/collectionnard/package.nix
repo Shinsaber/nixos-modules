@@ -7,13 +7,13 @@
 { lib, fetchFromGitHub, buildGoModule, buildNpmPackage, nodejs_22 }:
 
 let
-  version = "v0.5.0";
+  version = "v0.8.0";
 
   src = fetchFromGitHub {
     owner = "Shinsaber";
     repo  = "collectionnard";
     rev   = "${version}";
-    hash  = "sha256-Ltg5kutYUIHVfzNzdoE1IG37kQshhMN5STIlALEkhRU=";
+    hash  = "sha256-ckgr0kYN3Sc3zPrxxbwqae5LtqoJeOwtI3MP2wuRa0c=";
   };
 
   meta = {
@@ -27,7 +27,9 @@ in
     pname = "collectionnard-server";
     inherit version src;
     sourceRoot = "${src.name}/server";
-    vendorHash = "sha256-kSBoXuv+Ffwwv8SNgNILN1QlFtcY1wHUIiQ6R3AMrew=";
+    vendorHash = "sha256-YviXFwJLWqS32AGNol1ZHcDjkEiCBuE12GZD2Kpnbxk=";
+    # Seul le serveur : internal/tools/covercheck est un outil de la CI
+    subPackages = [ "." ];
 
     env.CGO_ENABLED = 0;
     ldflags = [ "-s" "-w" ];
@@ -48,7 +50,7 @@ in
     inherit version src;
     sourceRoot  = "${src.name}/web";
     nodejs      = nodejs_22;
-    npmDepsHash = "sha256-c8N/4MzQ0UMH2oIQIJmEkwT5LZnnB86W934Bj5BInJs=";
+    npmDepsHash = "sha256-5qfm7SKOx3lABj9Hvoc6HUfrMo0xNBeCITiVE0H/cPE=";
 
     installPhase = ''
       runHook preInstall

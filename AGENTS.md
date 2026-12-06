@@ -54,7 +54,8 @@ packages/
   C'est le style à privilégier pour tout nouveau module serveur
   (exemple de référence : [modules/server/romm/default.nix](modules/server/romm/default.nix)).
   Exception historique : `jellyfin` (et `transmission`) et `nginx` déclarent des
-  options directement sous `shincraft.server`.
+  options directement sous `shincraft.server` (`nginx` déclare aussi `reverseProxies` et fixe le
+  format du journal d'accès de tout nginx serveur, sans query string).
 
 Tout nouveau dossier doit être ajouté à la liste `imports` du `default.nix` parent.
 
@@ -109,7 +110,7 @@ nix flake check          # tous les cas ; les nouveaux fichiers doivent être su
 nix eval .#checks.x86_64-linux.server   # un seul cas, avec la trace complète en cas d'échec
 ```
 
-Chaque cas (`tests/workstation.nix`, `tests/server.nix`) est une configuration NixOS synthétique
+Chaque cas (`tests/workstation.nix`, `tests/server.nix`, `tests/backend.nix`) est une configuration NixOS synthétique
 qui active les options que les hosts réels n'activent pas, et un attrset `checks` de booléens
 vérifiés sur la configuration obtenue. Rien n'est construit, seulement évalué (~2 min).
 **À maintenir** : toute option ajoutée, renommée ou retirée doit apparaître dans un cas, avec au

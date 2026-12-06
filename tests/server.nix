@@ -1,4 +1,4 @@
-# Serveur : VM Proxmox UEFI avec disko, tous les services, firewall fermé sauf nginx et SSH.
+# Serveur : VM Proxmox UEFI avec disko, tous les services, firewall fermé sauf nginx, SSH filtré par réseau.
 {
   server = true;
 
@@ -12,6 +12,7 @@
         disko       = true;
         rootSshKeys = [ "ssh-ed25519 AAAATEST moi@poste" ];
       };
+      system.ssh.allowFrom = [ "192.168.1.0/24" "fd00::/8" ];   # SSH activé par proxmoxGuest
       system.backup = {
         enable   = true;
         bucket   = "backups";
@@ -70,7 +71,7 @@
     };
   };
 
-  checks = { config, pkgs, lib }:
+  checks = { config, pkgs, lib, extendModules }:
     let
       ports    = lib.sort lib.lessThan (lib.unique config.networking.firewall.allowedTCPPorts);
       vhosts   = config.services.nginx.virtualHosts;
@@ -81,7 +82,33 @@
         "nextcloud/s3-secret" "onlyoffice/jwt-secret" "collectionnard/jwt-secret" "backup/collectionnard-password"
       ];
     in {
-      firewallFerme     = ports == [ 22 80 443 8095 ];   # SSH (proxmoxGuest), nginx et RomM (openFirewall par défaut)
+      firewallFerme     = ports == [ 80 443 8095 ];   # nginx et RomM (openFirewall par défaut) ; SSH filtré par réseau
+      # Sans ageKeyFile, sops déchiffre toujours avec la clé SSH host
+      sopsCleSsh        = config.sops.age.sshKeyPaths == [ "/etc/ssh/ssh_host_ed25519_key" ] && config.sops.age.keyFile == null;
+      # SSH durci (activé par proxmoxGuest) : clés déclarées dans Nix uniquement, échange de clés post-quantique
+      sshDurci          = let s = config.services.openssh; in
+                          s.enable && !s.settings.PasswordAuthentication && !s.settings.KbdInteractiveAuthentication
+                          && !s.authorizedKeysInHomedir && !s.openFirewall
+                          && s.hostKeys == [ { type = "ed25519"; path = "/etc/ssh/ssh_host_ed25519_key"; } ]
+                          && s.settings.KexAlgorithms == [ "mlkem768x25519-sha256" "sntrup761x25519-sha512" "sntrup761x25519-sha512@openssh.com" ]
+                          && s.settings.PubkeyAcceptedAlgorithms == "ssh-mldsa44-ed25519,ssh-ed25519,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com"
+                          && !(s.settings ? RequiredRSASize);
+      sshAllowFrom      = let c = config.networking.firewall.extraCommands; in
+                          lib.hasInfix "iptables -A nixos-fw -p tcp --dport 22 -s 192.168.1.0/24 -j nixos-fw-accept" c
+                          && lib.hasInfix "ip6tables -A nixos-fw -p tcp --dport 22 -s fd00::/8 -j nixos-fw-accept" c;
+      # Clé d'un type non accepté : l'évaluation échoue en affichant la clé et les exigences
+      sshCleRefusee     = let
+                            c = (extendModules { modules = [ {
+                              shincraft.system.proxmoxGuest.rootSshKeys = lib.mkForce [ "ssh-rsa AAAATEST ancien@poste" ];
+                            } ]; }).config;
+                          in lib.any (a: !a.assertion && lib.hasInfix "root : ssh-rsa ancien@poste" a.message
+                                         && lib.hasInfix "ssh-keygen -t mldsa44-ed25519" a.message) c.assertions;
+      # Clé hybride post-quantique acceptée (type reconnu malgré une clé publique de ~1 800 caractères)
+      sshCleHybride     = let
+                            c = (extendModules { modules = [ {
+                              shincraft.system.proxmoxGuest.rootSshKeys = lib.mkForce [ "ssh-mldsa44-ed25519 AAAAE3NzaC1tbGRzYTQ0TEST moi@poste" ];
+                            } ]; }).config;
+                          in lib.all (a: a.assertion || !lib.hasPrefix "shincraft.system.ssh" a.message) c.assertions;
       vaapiParJellyfin  = config.shincraft.system.vaapi
                           && lib.elem "intel-vaapi-driver" (map (p: p.pname) config.hardware.graphics.extraPackages);
       uefiDisko         = config.boot.loader.systemd-boot.enable
@@ -101,6 +128,29 @@
                           && lib.hasInfix ''/remote\.php/dav/'' config.services.fail2ban.jails.nginx-sensitive.filter.Definition.ignoreregex;
       nginxLogs         = lib.hasInfix "access_log /var/log/nginx/access.log shincraft;" config.services.nginx.commonHttpConfig
                           && lib.hasInfix "access_log /var/log/nginx/access.json.log shincraft_json;" config.services.nginx.commonHttpConfig;
+      # Journaux du proxy sans query string (jetons), y compris dans le Referer
+      nginxSansQuery    = let c = config.services.nginx.commonHttpConfig; in
+                          lib.hasInfix ''"$request_method $shincraft_path $server_protocol"'' c
+                          && lib.hasInfix ''"uri":"$shincraft_path"'' c && lib.hasInfix ''"referer":"$shincraft_referer"'' c
+                          && !lib.hasInfix ''"$request"'' c && !lib.hasInfix ''"$http_referer"'' c;
+      # Referrer-Policy, nosniff et HSTS du proxy seulement si le backend n'a pas les siens ; repris
+      # dans chaque vhost (un add_header du server masque ceux du bloc http)
+      nginxEntetes      = let c = config.services.nginx.appendHttpConfig; in
+                          lib.hasInfix "map $upstream_http_referrer_policy $shincraft_referrer_policy" c
+                          && lib.hasInfix "add_header Referrer-Policy $shincraft_referrer_policy;" c
+                          && lib.hasInfix "add_header X-Content-Type-Options $shincraft_nosniff;" c
+                          && lib.hasInfix ''""      "max-age=31536000";'' c
+                          && lib.hasInfix "add_header Referrer-Policy $shincraft_referrer_policy;" vhosts."files.mondomaine.fr".extraConfig
+                          && lib.hasInfix "add_header Strict-Transport-Security $shincraft_hsts always;" vhosts."files.mondomaine.fr".extraConfig;
+      # Host inconnu : 444 et poignée de main TLS refusée
+      nginxHostInconnu  = let d = vhosts."_"; in d.default && d.rejectSSL && d.extraConfig == "return 444;";
+      # TLS 1.2 : ECDHE + AEAD 256 bits seulement
+      tls12Aead         = let c = config.services.nginx.sslCiphers; in
+                          lib.isList c && c != []
+                          && lib.all (s: lib.hasPrefix "ECDHE-" s && (lib.hasInfix "-GCM-" s || lib.hasInfix "CHACHA20" s) && !lib.hasInfix "AES128" s) c;
+      # Certificats Let's Encrypt en ECDSA P-384
+      acmeP384          = config.security.acme.certs != {}
+                          && lib.all (c: c.keyType == "ec384") (lib.attrValues config.security.acme.certs);
       jobsRestic        = lib.sort lib.lessThan (lib.attrNames config.services.restic.backups) == [ "collectionnard" "kanidm" "nextcloud" "romm" ];
       dumpPostgres      = lib.sort lib.lessThan config.services.postgresqlBackup.databases == [ "collectionnard" "nextcloud" ];
       secretsSops       = lib.all (n: config.sops.secrets ? ${n}) secrets;
@@ -136,6 +186,7 @@
       colecNginx        = let vh = vhosts."colec.mondomaine.fr"; in
                           lib.hasInfix "set_real_ip_from 192.168.1.10;" vh.extraConfig
                           && lib.hasInfix "proxy_pass http://127.0.0.1:8085;" vh.locations."/api/".extraConfig
-                          && lib.hasInfix "client_max_body_size 20m;" vh.locations."= /api/v1/import".extraConfig;
+                          && lib.hasInfix "client_max_body_size 20m;" vh.locations."= /api/v1/import".extraConfig
+                          && lib.hasInfix "Referrer-Policy no-referrer always;" vh.extraConfig;
     };
 }

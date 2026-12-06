@@ -9,6 +9,7 @@ with types;
   imports = [
     ./splash
     ./proxmox-guest.nix
+    ./ssh.nix
     ./sops.nix
     ./backup.nix
   ];

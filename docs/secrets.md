@@ -12,9 +12,10 @@ change (`restartUnits`), noms des secrets lisibles dans les diffs.
   Ce dépôt-ci ne contient que les noms des secrets attendus.
 - Au build, seul le fichier chiffré entre dans `/nix/store`. Les services reçoivent un
   **chemin** (`/run/secrets/<nom>`).
-- À l'activation, sops-nix déchiffre avec la **clé SSH host** de la machine
-  (`/etc/ssh/ssh_host_ed25519_key`, convertie en clé age) vers un ramfs : rien en clair sur
-  disque ni dans le store.
+- À l'activation, sops-nix déchiffre vers un ramfs (rien en clair sur disque ni dans le
+  store) avec la **clé SSH host** de la machine (`/etc/ssh/ssh_host_ed25519_key`, convertie en
+  clé age) ou, avec `ageKeyFile`, une **clé age post-quantique** propre au host (voir
+  [plus bas](#post-quantique)).
 - Ne **jamais** lire un secret à l'évaluation (`builtins.readFile`, interpolation dans une
   chaîne) : il serait recopié en clair dans le store. Toujours passer le chemin, ou
   `sops.placeholder` dans un `sops.templates`.
@@ -25,6 +26,9 @@ change (`restartUnits`), noms des secrets lisibles dans les diffs.
 shincraft.system.sops = {
   enable          = true;
   defaultSopsFile = ../secrets/mavm.yaml;
+  # Recommandé : clé age hybride du host et refus des destinataires classiques
+  ageKeyFile      = "/var/lib/sops-nix/key.txt";
+  postQuantum     = true;
 };
 ```
 
@@ -68,29 +72,58 @@ oidc:
 
 1. **Clé personnelle** (pour éditer les secrets) : au choix.
 
-   - **Sa clé SSH ed25519** (recommandé, rien à générer) : mettre **directement** la clé
-     publique SSH dans `.sops.yaml` (`ssh-ed25519 AAAA…`, contenu de `~/.ssh/id_ed25519.pub`).
-     sops lit tout seul `~/.ssh/id_ed25519` pour déchiffrer (autre chemin :
-     `SOPS_AGE_SSH_PRIVATE_KEY_FILE`). Si la clé a une passphrase, sops la demande à chaque
-     commande : il ne passe pas par `ssh-agent`.
-   - **Une clé age dédiée** :
+   - **Une clé age post-quantique** (recommandé, obligatoire avec `postQuantum`) :
 
      ```sh
      mkdir -p ~/.config/sops/age
-     nix shell nixpkgs#age -c age-keygen -o ~/.config/sops/age/keys.txt   # affiche la clé publique age1…
+     nix shell nixpkgs#age -c age-keygen -pq -o ~/.config/sops/age/keys.txt   # → Public key: age1pq1…
      ```
 
+     sops lit ce fichier tout seul. Il déchiffre **tous** les secrets : en garder une copie hors
+     ligne (gestionnaire de mots de passe, clé USB chiffrée).
+
+     Pour le protéger par une **phrase de passe** (chiffrement symétrique scrypt, non menacé par
+     le quantique) :
+
+     ```sh
+     cd ~/.config/sops/age
+     nix shell nixpkgs#age -c age -p -o keys.txt.age keys.txt       # demande la phrase deux fois
+     SOPS_AGE_KEY_FILE=keys.txt.age sops -d …/secrets/mavm.yaml      # vérifier
+     mv keys.txt.age keys.txt
+     ```
+
+     sops demande alors la phrase à **chaque** commande (il n'y a pas d'agent pour age). Pour la
+     lire dans un gestionnaire de mots de passe : `SOPS_AGE_KEY_CMD="pass show sops/age"`
+     (commande qui affiche la clé en clair). La clé d'un **host** reste en clair : sops-nix la lit
+     au démarrage, sans personne pour taper la phrase.
+   - **Sa clé SSH ed25519** (rien à générer, mais X25519 seul) : mettre **directement** la clé
+     publique SSH dans `.sops.yaml` (`ssh-ed25519 AAAA…`, contenu de `~/.ssh/id_ed25519.pub`).
+     sops lit tout seul `~/.ssh/id_ed25519` pour déchiffrer (autre chemin :
+     `SOPS_AGE_SSH_PRIVATE_KEY_FILE`). Si la clé a une passphrase, sops la demande à chaque
+     commande : il ne passe pas par `ssh-agent`. Une clé SSH hybride `ssh-mldsa44-ed25519` ne
+     convient pas : sops la refuse (`unknown key algorithm`), age ne connaît que les clés SSH
+     ed25519 et RSA.
    ⚠ Pour sa clé SSH personnelle, utiliser la forme `ssh-ed25519 AAAA…` et **pas** sa
    conversion `ssh-to-age` : sops déchiffre avec la clé SSH telle quelle, qui ne correspond
    qu'à un destinataire `ssh-ed25519`. Pour les **hosts**, c'est l'inverse (étape 2) :
    sops-nix convertit la clé SSH host en clé age, donc le destinataire doit être le `age1…`
    donné par `ssh-to-age`.
 
-2. **Clé d'un host** existant (clé publique age dérivée de sa clé SSH host) :
+2. **Clé d'un host** existant :
 
-   ```sh
-   ssh-keyscan -t ed25519 mavm.mondomaine.fr | nix shell nixpkgs#ssh-to-age -c ssh-to-age
-   ```
+   - **clé age post-quantique**, générée sur le host (elle n'en sort jamais) :
+
+     ```sh
+     ssh root@mavm.mondomaine.fr 'install -d -m 700 /var/lib/sops-nix &&
+       nix shell nixpkgs#age -c age-keygen -pq -o /var/lib/sops-nix/key.txt'   # → Public key: age1pq1…
+     ```
+
+     puis `ageKeyFile = "/var/lib/sops-nix/key.txt";` dans le host ;
+   - ou clé publique age dérivée de sa clé SSH host (X25519 seul) :
+
+     ```sh
+     ssh-keyscan -t ed25519 mavm.mondomaine.fr | nix shell nixpkgs#ssh-to-age -c ssh-to-age
+     ```
 
    Pour une **nouvelle VM**, générer la clé host à l'avance et la déposer à l'installation :
    voir [proxmox.md](proxmox.md#secrets-sops).
@@ -99,9 +132,9 @@ oidc:
 
    ```yaml
    keys:
-     - &moi ssh-ed25519 AAAA… # clé personnelle (~/.ssh/id_ed25519.pub, sans le commentaire)
-     - &mavm age1bbbb… # clé du host mavm
-     - &idm age1cccc… # clé du host idm
+     - &moi age1pq1aaaa… # clé personnelle (ou ssh-ed25519 AAAA…, sans le commentaire)
+     - &mavm age1pq1bbbb… # clé du host mavm (ou age1… dérivée de sa clé SSH host)
+     - &idm age1pq1cccc… # clé du host idm
    creation_rules:
      - path_regex: secrets/mavm\.yaml$
        key_groups: [{ age: [*moi, *mavm] }]
@@ -113,6 +146,51 @@ oidc:
 5. **Après un ajout de destinataire** dans `.sops.yaml` : `sops updatekeys secrets/mavm.yaml`.
 6. **Déployer** : `nixos-rebuild switch --target-host …`. Les services concernés redémarrent
    automatiquement.
+
+## Post-quantique
+
+Les fichiers chiffrés vivent dans un dépôt git hébergé : quiconque en obtient une copie
+aujourd'hui pourra les déchiffrer le jour où un ordinateur quantique cassera X25519 (« stocker
+maintenant, déchiffrer plus tard »). Les valeurs sont chiffrées en AES-256, qui n'est pas
+menacé ; c'est la clé de données, chiffrée pour chaque destinataire, qui est exposée.
+
+Une clé `age-keygen -pq` (destinataire `age1pq1…`) est **hybride** : ML-KEM-768 + X25519, il
+faut casser les deux. age 1.3 et sops 3.13 (nixpkgs 26.05) la gèrent, sops-nix aussi.
+
+⚠ sops accepte **sans avertir** un fichier qui mélange destinataires hybrides et classiques, et
+un seul destinataire classique suffit à tout déchiffrer. Avec `postQuantum = true`, l'évaluation
+du host échoue si l'un de ses fichiers (celui par défaut et les `sopsFile` des secrets) a un
+destinataire autre que `age1pq1…` :
+
+```
+- shincraft.system.sops.postQuantum : fichiers sops avec des destinataires non post-quantiques :
+  - mavm.yaml : age1uym4dgp5s79z…, ssh-ed25519
+```
+
+### Migrer un host
+
+1. **Clé personnelle** post-quantique (étape 1 de la mise en place).
+2. **Clé du host** générée sur le host, dans `/var/lib/sops-nix/key.txt` (étape 2). Elle doit
+   exister **avant** le déploiement suivant : sans elle, sops-nix ne déchiffre plus rien.
+3. **Ajouter** les nouvelles clés `age1pq1…` dans `.sops.yaml`, à côté des anciennes, puis
+   `sops updatekeys secrets/mavm.yaml`.
+4. Dans le host, `ageKeyFile = "/var/lib/sops-nix/key.txt";`, puis déployer. Vérifier que les
+   secrets sont là (`ls /run/secrets/`) et que les services ont démarré.
+5. **Retirer** les anciennes clés (`age1…` des hosts, `ssh-ed25519` personnelle) de
+   `.sops.yaml`, `sops updatekeys`, ajouter `postQuantum = true;` dans le host et déployer.
+6. **Faire tourner les secrets** : l'historique git (et les anciennes générations dans le
+   `/nix/store` du host) garde les versions chiffrées pour les clés classiques. Seule une
+   nouvelle valeur les rend inutiles. Points d'attention :
+   - **restic** : le mot de passe ne protège que la clé maîtresse du dépôt, qui ne change
+     jamais (`restic key add`/`key remove` ne changent que le mot de passe). Pour une vraie
+     rotation, créer un nouveau dépôt (`restic init --from-repo <ancien> --copy-chunker-params`)
+     et y recopier l'historique (`restic copy`), qui est alors rechiffré ;
+   - **MariaDB (RomM)** : changer aussi le mot de passe dans la base (`ALTER USER`), lue
+     seulement à la création ;
+   - **clés S3** : créer de nouveaux identifiants chez le fournisseur, puis supprimer les anciens ;
+   - **OIDC, JWT** : nouvelle valeur des deux côtés ; les sessions en cours sont fermées.
+
+   Puis, sur le host, `nix-collect-garbage -d` supprime les anciennes copies du store.
 
 ## Secret partagé entre deux hosts (OIDC)
 
@@ -130,5 +208,6 @@ Générer la valeur avec `openssl rand -hex 32`.
 - **MariaDB (RomM)** ne lit ses mots de passe qu'à la création de la base : en migrant une
   installation existante, reprendre les **mêmes** valeurs dans sops.
 - **Rotation** : éditer le fichier avec `sops`, puis déployer.
-- La clé SSH host d'une machine **est** sa clé de déchiffrement : la régénérer (réinstallation
-  sans la conserver) oblige à mettre à jour `.sops.yaml` puis à lancer `sops updatekeys`.
+- La clé SSH host d'une machine (ou son `ageKeyFile`) **est** sa clé de déchiffrement : la
+  régénérer (réinstallation sans la conserver) oblige à mettre à jour `.sops.yaml` puis à
+  lancer `sops updatekeys`.
