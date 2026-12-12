@@ -25,7 +25,7 @@ with types;
           kio
           kile
           filelight
-          texlive.combined.scheme-full
+          texliveFull
           dolphin
           dolphin-plugins
           ark

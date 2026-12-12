@@ -79,6 +79,7 @@
       pipewireParDefaut = config.services.pipewire.enable && !(config.services ? pulseaudio && config.services.pulseaudio.enable);
       kanataTousClaviers = config.services.kanata.keyboards.internalKeyboard.devices == [];
       waydroidSansCage = config.virtualisation.waydroid.enable && !(config.systemd.services ? cage-tty);
+      xppenG430        = config.programs.xppen.enable && lib.getName config.programs.xppen.package == "xppen_3";
       splashBootDansOverlay = pkgs ? splash-boot;
       editeurNvim      = config.environment.variables.EDITOR == "nvim";
       cityDansZshrc    = lib.hasInfix "export CITY=Testville" config.environment.etc.zshrc.text;

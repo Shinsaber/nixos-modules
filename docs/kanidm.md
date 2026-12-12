@@ -115,3 +115,21 @@ systemctl start kanidm
 ```
 
 Le `domain` de la configuration doit être le même que celui de la sauvegarde.
+
+## Mise à jour de version
+
+Kanidm sort une version tous les 3 mois, maintenue 4 mois. Il ne permet **ni de sauter une
+version** (1.11 → 1.13 refusé) **ni de revenir en arrière**. L'option `package` du module ne
+monte que d'une version à la fois : déployer chaque montée avant la suivante.
+
+Avant de déployer une nouvelle version, sur le serveur encore dans l'ancienne :
+
+```sh
+sudo -u kanidm kanidmd domain upgrade-check -c /etc/kanidm/server.toml   # chaque tâche : PASS
+ls -l /var/lib/kanidm/backups/ && restic-kanidm snapshots                # export récent, envoyé sur S3
+```
+
+Une tâche en `FAIL` doit être corrigée avant la mise à jour. La migration se fait en une seule
+transaction : si elle échoue, la base n'est pas modifiée (`journalctl -u kanidm -b`). La CLI
+`kanidm` est mise à jour en même temps (elle doit avoir la version du serveur). Une fois la
+nouvelle version en place, relancer `upgrade-check` pour préparer la suivante.

@@ -44,8 +44,12 @@ in
         # Seules les clés déclarées dans Nix (users.users.<nom>.openssh.authorizedKeys) ouvrent
         # un accès : une clé ajoutée à la main dans ~/.ssh/authorized_keys n'est pas lue
         authorizedKeysInHomedir = mkDefault false;
-        # Clé host ed25519 seule (c'est aussi la clé sops par défaut) : plus de clé RSA
-        hostKeys                = mkDefault [ { type = "ed25519"; path = "/etc/ssh/ssh_host_ed25519_key"; } ];
+        # Clés host hybride post-quantique (ML-DSA-44 + Ed25519) et ed25519 (c'est aussi la clé sops
+        # par défaut, et celle des clients qui ne connaissent pas l'hybride) : plus de clé RSA
+        hostKeys                = mkDefault [
+          { type = "mldsa44-ed25519"; path = "/etc/ssh/ssh_host_mldsa44_ed25519_key"; }
+          { type = "ed25519";         path = "/etc/ssh/ssh_host_ed25519_key"; }
+        ];
         settings = {
           PasswordAuthentication       = mkDefault false;
           KbdInteractiveAuthentication = mkDefault false;

@@ -19,7 +19,7 @@ Les valeurs ci-dessous sont des exemples (`moi@poste`, `192.168.1.0/24`, `10.8.0
 | `KexAlgorithms`                          | `mlkem768x25519-sha256`, `sntrup761x25519-sha512` | Échange de clés hybride post-quantique uniquement            |
 | `Ciphers`                                | ChaCha20-Poly1305, AES-GCM                     | Chiffrements authentifiés (AEAD) seulement                      |
 | `Macs`                                   | HMAC-SHA2 (etm)                                |                                                                 |
-| Clé host                                 | ed25519 seule (plus de RSA)                    | C'est aussi la clé sops par défaut                              |
+| Clés host                                | ML-DSA-44 + Ed25519 (hybride) et ed25519 (plus de RSA) | La clé ed25519 est aussi la clé sops par défaut          |
 | `AllowAgentForwarding`                   | `no`                                           | Un serveur compromis ne peut pas utiliser l'agent du poste      |
 | `LoginGraceTime`                         | 30 s                                           |                                                                 |
 | `ClientAliveInterval` × `ClientAliveCountMax` | 300 s × 2                                 | Sessions mortes fermées après 10 minutes                        |
@@ -78,13 +78,19 @@ sur les réseaux euclidiens : le hybride garde Ed25519 au cas où une attaque le
 À savoir :
 - elle ne protège que si **toutes** les clés déclarées pour le compte sont hybrides : une clé
   `ssh-ed25519` restée dans la liste reste une porte d'entrée classique ;
-- elle demande un OpenSSH récent côté client et serveur (la 10.6 de nixpkgs 26.05 la gère). Les autres serveurs
+- elle demande un OpenSSH récent côté client et serveur (la 10.6 de nixpkgs 26.11 la gère). Les autres serveurs
   (hyperviseur, routeur, forge Git…) et les applis mobiles peuvent ne pas la connaître : garder
   une clé `ed25519` pour eux, et n'autoriser que la clé hybride sur les hosts NixOS ;
 - le client essaie `~/.ssh/id_ed25519` **avant** `~/.ssh/id_mldsa44_ed25519` : préciser
   `IdentityFile ~/.ssh/id_mldsa44_ed25519` dans les alias des hosts NixOS ;
 - pas de version FIDO2 : une clé matérielle reste classique ;
 - ML-DSA-44 est le seul niveau proposé par OpenSSH ; la clé publique fait ~1 800 caractères.
+
+Le serveur a aussi une **clé host** hybride (`/etc/ssh/ssh_host_mldsa44_ed25519_key`), qui
+l'authentifie auprès du client. Le client l'apprend tout seul après une connexion réussie
+(`UpdateHostKeys`, actif par défaut), mais il préfère encore `ssh-ed25519`. Pour l'utiliser,
+ajouter `HostKeyAlgorithms ^ssh-mldsa44-ed25519` (le `^` la place en tête) dans les alias des
+hosts NixOS.
 
 ### Contrôle à l'évaluation
 

@@ -63,7 +63,7 @@ with types;
     {
       nix = {
         settings = {
-          experimental-features = "nix-command flakes";
+          experimental-features = [ "nix-command" "flakes" ];
         };
         registry = {
           unstable = {

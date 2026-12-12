@@ -18,6 +18,11 @@ in
 with lib;
 with types;
 {
+  imports = [
+    (mkRemovedOptionModule [ "shincraft" "server" "nextcloud" "admin" ]
+      "Retirée (NixOS 26.11 ne crée plus d'admin à l'installation) : nextcloud-occ user:add --group admin <nom>.")
+  ];
+
   options.shincraft.server.nextcloud = {
     enable = mkEnableOption "Install Nextcloud in the system";
 
@@ -29,7 +34,7 @@ with types;
 
     package = mkOption {
       type        = package;
-      default     = pkgs.nextcloud34;
+      default     = pkgs.nextcloud35;
       description = "Paquet Nextcloud à utiliser";
     };
 
@@ -37,26 +42,6 @@ with types;
       type        = bool;
       default     = true;
       description = "Activer HTTPS (nécessite un reverse proxy ou ACME)";
-    };
-
-    admin = {
-      user = mkOption {
-        type        = nullOr str;
-        default     = null;
-        example     = "admin";
-        description = ''
-          Compte administrateur créé à l'installation, avec `passwordFile`.
-          Par défaut (`null`), aucun admin n'est créé : le créer ensuite en CLI avec
-          `nextcloud-occ user:add --group admin <nom>`.
-        '';
-      };
-
-      passwordFile = mkOption {
-        type        = nullOr str;
-        default     = null;
-        example     = "/run/secrets/nextcloud-admin-password";
-        description = "Chemin vers le fichier contenant le mot de passe admin (lu uniquement à l'installation)";
-      };
     };
 
     dataDir = mkOption {
@@ -237,9 +222,6 @@ with types;
       extraAppsEnable = true;
 
       config = {
-        adminuser     = cfg.admin.user;
-        adminpassFile = cfg.admin.passwordFile;
-
         dbtype = "pgsql";
         dbhost = "/run/postgresql";
         dbname = "nextcloud";

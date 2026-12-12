@@ -40,7 +40,7 @@ with types;
     (mkIf cfg.pkgs.android.enable
       {
         environment.systemPackages = with pkgs; [
-          adb-sync
+          better-adb-sync
         ];
         virtualisation.waydroid.enable = true;
       }
@@ -63,8 +63,12 @@ with types;
           gimp
           darktable
           inkscape
-          xp-pen-g430-driver
         ];
+        # Pilote des tablettes XP-Pen : version 3 pour les anciens modèles (G430), xppen_4 sinon
+        programs.xppen = {
+          enable  = true;
+          package = mkDefault pkgs.xppen_3;
+        };
       }
     )
 

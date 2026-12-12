@@ -73,7 +73,7 @@ in
 
     package = mkOption {
       type        = package;
-      default     = pkgs.kanidmWithSecretProvisioning_1_11;
+      default     = pkgs.kanidmWithSecretProvisioning_1_12;
       description = "Paquet Kanidm (version explicite, avec le support du provisioning des secrets)";
     };
 

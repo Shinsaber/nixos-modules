@@ -89,7 +89,7 @@
       sshDurci          = let s = config.services.openssh; in
                           s.enable && !s.settings.PasswordAuthentication && !s.settings.KbdInteractiveAuthentication
                           && !s.authorizedKeysInHomedir && !s.openFirewall
-                          && s.hostKeys == [ { type = "ed25519"; path = "/etc/ssh/ssh_host_ed25519_key"; } ]
+                          && map (k: k.type) s.hostKeys == [ "mldsa44-ed25519" "ed25519" ]
                           && s.settings.KexAlgorithms == [ "mlkem768x25519-sha256" "sntrup761x25519-sha512" "sntrup761x25519-sha512@openssh.com" ]
                           && s.settings.PubkeyAcceptedAlgorithms == "ssh-mldsa44-ed25519,ssh-ed25519,sk-ssh-ed25519@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com"
                           && !(s.settings ? RequiredRSASize);
@@ -171,6 +171,9 @@
                           && !lib.hasInfix "X-Forwarded-Proto $scheme;" config.services.nginx.virtualHosts."office.mondomaine.fr".extraConfig;
       onlyofficeAmqpV4  = lib.hasPrefix "amqp://guest:guest@127.0.0.1:" config.services.onlyoffice.rabbitmqUrl
                           && lib.hasPrefix "127.0.0.1:" config.services.rabbitmq.configItems."listeners.tcp.1";
+      # Versions par défaut (une seule version majeure d'écart à chaque mise à jour)
+      versionsDefaut    = lib.versions.majorMinor config.services.kanidm.package.version == "1.12"
+                          && lib.versions.major config.services.nextcloud.package.version == "35";
       # Kanidm et Nextcloud sur la même machine partagent `oidc/nextcloud` : Kanidm en est
       # propriétaire, Nextcloud le copie dans son RuntimeDirectory (pas de conflit de owner)
       oidcPartage       = config.sops.secrets."oidc/nextcloud".owner == "kanidm"

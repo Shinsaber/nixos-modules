@@ -3,10 +3,10 @@
 
   inputs = {
     nix-unstable.url = "nixpkgs/nixos-unstable";
-    nixos.url = "nixpkgs/nixos-26.05";
-    home-manager.url = "github:nix-community/home-manager/release-26.05";
+    nixos.url = "nixpkgs/nixos-26.11";
+    home-manager.url = "github:nix-community/home-manager/release-26.11";
     nixvim = {
-      url = "github:nix-community/nixvim/nixos-26.05";
+      url = "github:nix-community/nixvim/nixos-26.11";
       inputs.nixpkgs.follows = "nixos";
     };
     disko = {

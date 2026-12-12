@@ -26,7 +26,7 @@ Sorties du flake ([flake.nix](flake.nix)) :
 | `packages.x86_64-linux.nixvim` | Neovim configuré via nixvim (`./packages/nvim`)                     |
 | `nixos`, `unstable`        | Les nixpkgs réexportés ; les hosts appellent `shinsaber.nixos.lib.nixosSystem` |
 
-Versions : NixOS **26.05** (`nixos`), home-manager `release-26.05`, nixvim `nixos-26.05`,
+Versions : NixOS **26.11** (`nixos`), home-manager `release-26.11`, nixvim `nixos-26.11`,
 et `nixos-unstable` disponible dans les modules via l'argument `unstable`.
 
 ## Arborescence
@@ -157,5 +157,5 @@ nix eval --no-write-lock-file \
 - `modules/general/system/splash/` ajoute le paquet `splash-boot` à l'overlay ; il est branché par le
   host (`boot.plymouth.themePackages`), pas par le module.
 - Options retirées avec `mkRemovedOptionModule` (message d'erreur explicite) : `system.batterysave`,
-  `system.nix.autoUpgrade`, `system.nix.optiStore`, `server.jellyseerr`.
+  `system.nix.autoUpgrade`, `system.nix.optiStore`, `server.jellyseerr`, `server.nextcloud.admin`.
 - Mettre à jour l'arbre d'options du [README.md](README.md) quand on ajoute ou renomme une option.

@@ -155,7 +155,7 @@ maintenant, déchiffrer plus tard »). Les valeurs sont chiffrées en AES-256, q
 menacé ; c'est la clé de données, chiffrée pour chaque destinataire, qui est exposée.
 
 Une clé `age-keygen -pq` (destinataire `age1pq1…`) est **hybride** : ML-KEM-768 + X25519, il
-faut casser les deux. age 1.3 et sops 3.13 (nixpkgs 26.05) la gèrent, sops-nix aussi.
+faut casser les deux. age 1.3 et sops 3.13 (nixpkgs 26.11) la gèrent, sops-nix aussi.
 
 ⚠ sops accepte **sans avertir** un fichier qui mélange destinataires hybrides et classiques, et
 un seul destinataire classique suffit à tout déchiffrer. Avec `postQuantum = true`, l'évaluation

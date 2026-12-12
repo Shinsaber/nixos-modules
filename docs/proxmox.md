@@ -129,7 +129,7 @@ Dans le dépôt des hosts, créer `hosts/mavm.nix` :
   time.timeZone = "Europe/Paris";
 
   # Version de NixOS de la première installation : ne plus la changer ensuite.
-  system.stateVersion = "26.05";
+  system.stateVersion = "26.11";
 }
 ```
 
@@ -165,7 +165,7 @@ qm create 120 --name mavm --ostype l26 \
   --scsihw virtio-scsi-single --scsi0 local-lvm:32,discard=on,iothread=1 \
   --net0 virtio,bridge=vmbr0 \
   --agent enabled=1 \
-  --cdrom local:iso/nixos-minimal-26.05-x86_64-linux.iso \
+  --cdrom local:iso/nixos-minimal-26.11-x86_64-linux.iso \
   --boot 'order=scsi0;ide2'
 qm start 120
 ```

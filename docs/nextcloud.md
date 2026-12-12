@@ -28,8 +28,8 @@ shincraft.server.nginx.domain."mondomaine.fr".cloud = {
 
 ## Compte administrateur
 
-Par défaut, l'installation ne crée **aucun** admin : aucun mot de passe n'a besoin d'exister
-sur la VM avant le premier démarrage. Une fois la VM installée :
+L'installation ne crée **aucun** admin (NixOS 26.11 ne le permet plus) : aucun mot de passe
+n'a besoin d'exister sur la VM avant le premier démarrage. Une fois la VM installée :
 
 ```sh
 nextcloud-occ user:add --group admin --display-name "Moi" moi   # demande le mot de passe
@@ -39,16 +39,13 @@ nextcloud-occ user:add --group admin --display-name "Moi" moi   # demande le mot
 Le mot de passe se change ensuite dans l'interface ou avec
 `nextcloud-occ user:resetpassword moi`.
 
-Pour créer l'admin dès l'installation : `admin.user` + `admin.passwordFile` (fichier déposé
-par exemple avec `nixos-anywhere --extra-files`, lu uniquement à l'installation).
-
 ## Applications
 
 L'App Store est désactivé : toutes les apps sont installées, activées et mises à jour par Nix
 (avec le flake). Deux sources :
 
 - **`apps`** : noms des apps packagées dans nixpkgs. Liste :
-  `nix eval --json nixpkgs#nextcloud34.packages.apps --apply builtins.attrNames` ;
+  `nix eval --json nixpkgs#nextcloud35.packages.apps --apply builtins.attrNames` ;
 - **`extraApps`** : les autres, avec `pkgs.fetchNextcloudApp` (URL de l'archive de release,
   `hash`, `license`). Pour le hash, mettre `lib.fakeHash`, évaluer, et recopier la valeur
   donnée par l'erreur.
@@ -237,3 +234,19 @@ nextcloud-occ maintenance:mode --off
 
 Le dump est fait avec `-C` : il recrée la base `nextcloud`, dont le rôle propriétaire est créé
 par le module. **Tester une restauration une fois**, sur une VM de test, avant d'en avoir besoin.
+
+## Mise à jour de version
+
+Nextcloud refuse de sauter une version majeure : l'option `package` du module ne monte que
+d'une version à la fois (34 → 35 → 36…), à déployer l'une après l'autre. NixOS lance
+`occ upgrade` au déploiement.
+
+```sh
+systemctl start restic-backups-nextcloud   # avant : dump de la base et config.php
+nextcloud-occ status                       # après : versionstring à jour, maintenance: false
+nextcloud-occ app:list --disabled          # apps désactivées par la mise à jour
+```
+
+Les apps ajoutées par le host en `fetchNextcloudApp` doivent accepter la nouvelle version
+(`<nextcloud max-version="…">` de leur `appinfo/info.xml`) : sinon Nextcloud les désactive.
+Laisser les tâches de fond se terminer (cron) avant de monter à la version suivante.

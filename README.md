@@ -3,7 +3,7 @@
 Flake de modules NixOS réutilisables pour mes postes de travail et mes serveurs, exposés sous
 l'espace d'options `shincraft.*`. Il ne contient aucune machine : les hosts vivent dans un dépôt
 séparé qui importe `nixosModules.general` (postes et serveurs) et, pour les serveurs,
-`nixosModules.server` en plus. Versions : NixOS 26.05, home-manager 26.05, nixvim 26.05.
+`nixosModules.server` en plus. Versions : NixOS 26.11, home-manager 26.11, nixvim 26.11.
 
 ## Les options de config
 
@@ -141,11 +141,8 @@ config.shincraft.server
 ├──nextcloud
 │  ├──enable         = Install Nextcloud (PostgreSQL + Redis)
 │  ├──hostName       = Domain name used to reach Nextcloud
-│  ├──package        = Nextcloud package (default: nextcloud34)
+│  ├──package        = Nextcloud package (default: nextcloud35)
 │  ├──https          = Enable HTTPS (default: true)
-│  ├──admin
-│  │  ├──user         = Admin created at install (default: none, use nextcloud-occ)
-│  │  └──passwordFile = Path to a file containing the admin password
 │  ├──dataDir        = Data directory (default: /var/lib/nextcloud)
 │  ├──maxUploadSize  = Max upload size (default: 16G)
 │  ├──openFirewall   = Open port 80 for the reverse proxy
@@ -175,7 +172,7 @@ config.shincraft.server
 ├──kanidm
 │  ├──enable               = Install Kanidm identity provider (OIDC, TOTP, passkeys)
 │  ├──domain               = Public domain (also the account identity, do not change)
-│  ├──package              = Kanidm package (default: kanidmWithSecretProvisioning_1_11)
+│  ├──package              = Kanidm package (default: kanidmWithSecretProvisioning_1_12)
 │  ├──port                 = HTTPS port (default: 8443)
 │  ├──openFirewall         = Open the port for the reverse proxy
 │  ├──tls.chainFile/keyFile = TLS certificate (default: generated self-signed)
