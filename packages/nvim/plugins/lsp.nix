@@ -58,11 +58,13 @@
   plugins.which-key.settings.spec = [
     {
       __unkeyed = "<leader>l";
-      group     = "LSP";
+      group     = "Code (LSP)";
+      mode      = [ "n" "x" ];
     }
     {
       __unkeyed = "<leader>d";
       group     = "Diagnostics";
+      mode      = [ "n" "x" ];
     }
   ];
 
@@ -73,6 +75,7 @@
   keymaps = [
     # Raccourcis pour la navigation des diagnostics
     {
+      mode = "n";
       key = "]d";
       action.__raw = "function() vim.diagnostic.jump({ count = 1 }) end";
       options = {
@@ -81,6 +84,7 @@
       };
     }
     {
+      mode = "n";
       key = "[d";
       action.__raw = "function() vim.diagnostic.jump({ count = -1 }) end";
       options = {
@@ -89,6 +93,7 @@
       };
     }
     {
+      mode = "n";
       key = "]e";
       action.__raw = "function() vim.diagnostic.jump({ count = 1, severity = vim.diagnostic.severity.ERROR }) end";
       options = {
@@ -97,6 +102,7 @@
       };
     }
     {
+      mode = "n";
       key = "[e";
       action.__raw = "function() vim.diagnostic.jump({ count = -1, severity = vim.diagnostic.severity.ERROR }) end";
       options = {
@@ -105,6 +111,7 @@
       };
     }
     {
+      mode = "n";
       key = "]w";
       action.__raw = "function() vim.diagnostic.jump({ count = 1, severity = vim.diagnostic.severity.WARN }) end";
       options = {
@@ -113,6 +120,7 @@
       };
     }
     {
+      mode = "n";
       key = "[w";
       action.__raw = "function() vim.diagnostic.jump({ count = -1, severity = vim.diagnostic.severity.WARN }) end";
       options = {
@@ -122,6 +130,7 @@
     }
     # Raccourcis avec leader pour les diagnostics
     {
+      mode = "n";
       key = "<leader>dd";
       action.__raw = "vim.diagnostic.open_float";
       options = {
@@ -130,6 +139,7 @@
       };
     }
     {
+      mode = "n";
       key = "<leader>dl";
       action = "<cmd>Telescope diagnostics bufnr=0<cr>";
       options = {
@@ -138,6 +148,7 @@
       };
     }
     {
+      mode = "n";
       key = "<leader>dL";
       action = "<cmd>Telescope diagnostics<cr>";
       options = {
@@ -146,6 +157,7 @@
       };
     }
     {
+      mode = "n";
       key = "<leader>dq";
       action.__raw = "vim.diagnostic.setloclist";
       options = {
@@ -155,6 +167,7 @@
     }
     # Actions LSP courantes
     {
+      mode = "n";
       key = "gd";
       action.__raw = "vim.lsp.buf.definition";
       options = {
@@ -163,6 +176,7 @@
       };
     }
     {
+      mode = "n";
       key = "gD";
       action.__raw = "vim.lsp.buf.declaration";
       options = {
@@ -171,6 +185,7 @@
       };
     }
     {
+      mode = "n";
       key = "gr";
       action = "<cmd>Telescope lsp_references<cr>";
       options = {
@@ -179,6 +194,7 @@
       };
     }
     {
+      mode = "n";
       key = "gi";
       action.__raw = "vim.lsp.buf.implementation";
       options = {
@@ -187,6 +203,7 @@
       };
     }
     {
+      mode = "n";
       key = "K";
       action.__raw = "vim.lsp.buf.hover";
       options = {
@@ -195,6 +212,7 @@
       };
     }
     {
+      mode = [ "n" "x" ];
       key = "<leader>lf";
       action.__raw = "vim.lsp.buf.format";
       options = {
@@ -203,6 +221,7 @@
       };
     }
     {
+      mode = "n";
       key = "<leader>lr";
       action.__raw = "vim.lsp.buf.rename";
       options = {
@@ -211,6 +230,7 @@
       };
     }
     {
+      mode = [ "n" "x" ];
       key = "<leader>la";
       action.__raw = "vim.lsp.buf.code_action";
       options = {
@@ -219,6 +239,7 @@
       };
     }
     {
+      mode = "n";
       key = "gy";
       action.__raw = "vim.lsp.buf.type_definition";
       options = {
@@ -227,6 +248,7 @@
       };
     }
     {
+      mode = "n";
       key = "<leader>ls";
       action = "<cmd>Telescope lsp_document_symbols<cr>";
       options = {
@@ -235,6 +257,7 @@
       };
     }
     {
+      mode = "n";
       key = "<leader>lS";
       action = "<cmd>Telescope lsp_dynamic_workspace_symbols<cr>";
       options = {
@@ -243,6 +266,7 @@
       };
     }
     {
+      mode = "n";
       key = "<leader>lh";
       action.__raw = ''
         function()
@@ -255,6 +279,7 @@
       };
     }
     {
+      mode = "n";
       key = "<leader>li";
       action = "<cmd>checkhealth vim.lsp<cr>";
       options = {

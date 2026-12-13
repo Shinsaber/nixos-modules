@@ -9,6 +9,7 @@
     {
       __unkeyed = "<leader>y";
       group     = "Presse-papier";
+      mode      = [ "n" "x" ];
       icon      = "";
     }
   ];

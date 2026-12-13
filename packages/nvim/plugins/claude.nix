@@ -20,17 +20,20 @@
     {
       __unkeyed = "<leader>a";
       group     = "Claude Code";
+      mode      = [ "n" "x" ];
       icon      = "󰚩";
     }
   ];
 
   keymaps = [
     {
+      mode   = "n";
       key    = "<leader>ac";
       action = "<cmd>ClaudeCode<cr>";
       options.desc = "Ouvrir/fermer Claude";
     }
     {
+      mode   = "n";
       key    = "<leader>af";
       action = "<cmd>ClaudeCodeFocus<cr>";
       options.desc = "Aller dans Claude";
@@ -43,21 +46,25 @@
       options.desc = "Basculer entre Claude et le code";
     }
     {
+      mode   = "n";
       key    = "<leader>ar";
       action = "<cmd>ClaudeCode --resume<cr>";
       options.desc = "Reprendre une ancienne session";
     }
     {
+      mode   = "n";
       key    = "<leader>aC";
       action = "<cmd>ClaudeCode --continue<cr>";
       options.desc = "Continuer la dernière session";
     }
     {
+      mode   = "n";
       key    = "<leader>am";
       action = "<cmd>ClaudeCodeSelectModel<cr>";
       options.desc = "Choisir le modèle";
     }
     {
+      mode   = "n";
       key    = "<leader>ab";
       action = "<cmd>ClaudeCodeAdd %<cr>";
       options.desc = "Ajouter le buffer au contexte";
@@ -69,11 +76,13 @@
       options.desc = "Envoyer la sélection à Claude";
     }
     {
+      mode   = "n";
       key    = "<leader>aa";
       action = "<cmd>ClaudeCodeDiffAccept<cr>";
       options.desc = "Accepter le diff proposé";
     }
     {
+      mode   = "n";
       key    = "<leader>ad";
       action = "<cmd>ClaudeCodeDiffDeny<cr>";
       options.desc = "Refuser le diff proposé";

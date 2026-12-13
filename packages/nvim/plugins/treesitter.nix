@@ -75,7 +75,9 @@
   plugins.which-key.settings.spec = [
     {
       __unkeyed = "<leader>h";
-      group     = "Highlight";
+      group     = "Affichage";
+      icon      = "󰙵";
+      mode      = [ "n" "x" ];
     }
   ];
   colorschemes.onedark.settings.highlights = {
@@ -84,11 +86,12 @@
 
   keymaps = [
     {
+      mode = "n";
       key = "<leader>hf";
       action = "<cmd>Twilight<cr>";
       options= {
         silent = false;
-        desc = "Highlight fonction";
+        desc = "Mettre en évidence la fonction (Twilight)";
       };
     }
   ];

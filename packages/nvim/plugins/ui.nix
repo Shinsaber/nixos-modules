@@ -119,6 +119,7 @@
 
   keymaps = [
     {
+      mode = "n";
       key = "<leader>?";
       action.__raw = "function() require('which-key').show({ global = false }) end";
       options = {
@@ -127,6 +128,7 @@
       };
     }
     {
+      mode = "n";
       key = "<A-x>";
       action = "<cmd>BufferClose<cr>";
       options = {
@@ -135,6 +137,7 @@
       };
     }
     {
+      mode = "n";
       key = "<A-Right>";
       action = "<cmd>BufferNext<cr>";
       options = {
@@ -143,6 +146,7 @@
       };
     }
     {
+      mode = "n";
       key = "<A-Left>";
       action = "<cmd>BufferPrevious<cr>";
       options = {
@@ -151,6 +155,7 @@
       };
     }
     {
+      mode = "n";
       key = "<A-S-Right>";
       action = "<cmd>BufferMoveNext<cr>";
       options = {
@@ -159,6 +164,7 @@
       };
     }
     {
+      mode = "n";
       key = "<A-S-Left>";
       action = "<cmd>BufferMovePrevious<cr>";
       options = {
@@ -167,19 +173,21 @@
       };
     }
     {
+      mode = "n";
       key = "<C-A-s>";
       action = "<C-w>s";
       options = {
         silent = true;
-        desc = "Split current window horizontally";
+        desc = "Diviser la fenêtre horizontalement";
       };
     }
     {
+      mode = "n";
       key = "<C-A-v>";
       action = "<C-w>v";
       options = {
         silent = true;
-        desc = "Split current window vertically";
+        desc = "Diviser la fenêtre verticalement";
       };
     }
     {
@@ -195,6 +203,7 @@
       };
     }
     {
+      mode = "n";
       key = "<C-t>";
       action = "<cmd>TmuxNavigateLeft<cr>";
       options = {
@@ -203,6 +212,7 @@
       };
     }
     {
+      mode = "n";
       key = "<C-s>";
       action = "<cmd>TmuxNavigateDown<cr>";
       options = {
@@ -211,6 +221,7 @@
       };
     }
     {
+      mode = "n";
       key = "<C-r>";
       action = "<cmd>TmuxNavigateUp<cr>";
       options = {
@@ -219,6 +230,7 @@
       };
     }
     {
+      mode = "n";
       key = "<C-n>";
       action = "<cmd>TmuxNavigateRight<cr>";
       options = {

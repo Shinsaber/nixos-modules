@@ -59,56 +59,64 @@
     plugins.which-key.settings.spec = [
     {
       __unkeyed = "<leader>f";
-      group     = "Telescope find";
+      group     = "Rechercher (Telescope)";
+      mode      = [ "n" "x" ];
     }
     {
       __unkeyed = "<leader>g";
-      group     = "Telescope Git";
+      group     = "Git";
+      mode      = [ "n" "x" ];
     }
   ];
 
   keymaps = [
     {
+      mode = "n";
       key = "<leader>fd";
       action = "<cmd>Telescope file_browser<cr>";
       options = {
         silent = false;
-        desc = "File Browser";
+        desc = "Explorateur de fichiers";
       };
     }
     {
+      mode = "n";
       key = "<leader>ff";
       action = "<cmd>Telescope find_files<cr>";
       options = {
         silent = false;
-        desc = "Find files ";
+        desc = "Chercher un fichier";
       };
     }
     {
+      mode = "n";
       key = "<leader>fg";
       action = "<cmd>Telescope live_grep<cr>";
       options = {
         silent = false;
-        desc = "Live Grep";
+        desc = "Chercher du texte (grep)";
       };
     }
     {
+      mode = "n";
       key = "<leader>fb";
       action = "<cmd>Telescope buffers<cr>";
       options = {
         silent = false;
-        desc = "Buffers";
+        desc = "Buffers ouverts";
       };
     }
     {
+      mode = "n";
       key = "<leader>fh";
       action = "<cmd>Telescope help_tags<cr>";
       options = {
         silent = false;
-        desc = "Help Tags";
+        desc = "Chercher dans l'aide";
       };
     }
     {
+      mode = "n";
       key = "<leader>fk";
       action = "<cmd>Telescope keymaps<cr>";
       options = {
@@ -117,6 +125,7 @@
       };
     }
     {
+      mode = "n";
       key = "<leader>fc";
       action = "<cmd>Telescope commands<cr>";
       options = {
@@ -125,14 +134,16 @@
       };
     }
     {
+      mode = "n";
       key = "<leader>gC";
       action.__raw = "function() require('shincraft.git-difft').commits() end";
       options = {
         silent = false;
-        desc = "Lists all commit";
+        desc = "Commits du dépôt";
       };
     }
     {
+      mode = "n";
       key = "<leader>gf";
       action.__raw = "function() require('shincraft.git-difft').bcommits() end";
       options = {
@@ -141,51 +152,57 @@
       };
     }
     {
+      mode = "n";
       key = "<leader>gb";
       action = "<cmd>Telescope git_branches<cr>";
       options = {
         silent = false;
-        desc = "Lists all branches";
+        desc = "Branches";
       };
     }
     {
+      mode = "n";
       key = "<leader>gs";
       action.__raw = "function() require('shincraft.git-difft').status() end";
       options = {
         silent = false;
-        desc = "Lists current changes";
+        desc = "Fichiers modifiés";
       };
     }
     {
+      mode = "n";
       key = "<leader>gS";
       action.__raw = "function() require('shincraft.git-difft').stash() end";
       options = {
         silent = false;
-        desc = "Lists stash";
+        desc = "Stash";
       };
     }
     {
+      mode = "n";
       key = "<leader>gc";
       action = "<cmd>Git commit<cr>";
       options = {
         silent = false;
-        desc = "Create new commit";
+        desc = "Nouveau commit";
       };
     }
     {
+      mode = "n";
       key = "<leader>gd";
       action = "<cmd>Gvdiffsplit<cr>";
       options = {
         silent = false;
-        desc = "Show curent diff";
+        desc = "Diff du fichier courant";
       };
     }
     {
+      mode = "n";
       key = "<leader>gD";
       action = ":Gvdiffsplit ";
       options = {
         silent = false;
-        desc = "Ask for diff";
+        desc = "Diff avec une révision…";
       };
     }
   ];
