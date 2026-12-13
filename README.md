@@ -421,13 +421,17 @@ voir [docs/kanidm.md](docs/kanidm.md). Secrets : [docs/secrets.md](docs/secrets.
 ### NeoVim (`shell.nixvim.enable`)
 
 - **LSP** : Nix (nil), YAML, JSON, Bash, Terraform, Docker et Compose, Helm, nginx, Java,
-  Kotlin, TypeScript/ESLint, Elm, Rust
-- **nvim-cmp** + lspkind : Complétion
-- **Telescope** : Recherche fuzzy de fichiers
+  Kotlin, TypeScript/ESLint, Vue, Go, Elm, Rust. Diagnostics affichés dans le texte,
+  formatage à la demande uniquement (`<leader>lf`, jamais à la sauvegarde)
+- **blink.cmp** : Complétion (LSP, chemins, snippets friendly-snippets, buffer, emojis)
+- **Claude Code** (claudecode.nvim, `<leader>a…`) : même intégration que l'extension VS Code
+  (sélection, diagnostics, diffs à accepter ou refuser), le CLI `claude` est fourni
+- **Presse-papier système** (`<leader>y…`) : `<leader>yb` copie tout le buffer
+- **Telescope** : Recherche fuzzy de fichiers, de raccourcis (`<leader>fk`) et de commandes (`<leader>fc`) ;
+  pickers git (`<leader>g…`) avec aperçu des diffs en couleur par difftastic
 - **Treesitter** : Coloration syntaxique avancée
-- **Which-key** : Aide pour les raccourcis clavier
-- Interface : barbar, lualine, noice, indent-blankline, rainbow-delimiters, thème onedark
-- `packages/nvim/plugins/copilot.nix` existe mais n'est pas importé
+- **Which-key** : Aide pour les raccourcis clavier (`<leader>?` pour ceux du buffer)
+- Interface : barbar, barbecue, noice, indent-blankline, rainbow-delimiters, thème onedark
 
 ### VS Code (`home-config.vscode.enable`)
 

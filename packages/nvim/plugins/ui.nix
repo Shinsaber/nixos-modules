@@ -10,6 +10,16 @@
     barbecue = {
       enable = true;
       settings.context_follow_icon_color = true;
+      # navic s'attache lui-même : un seul serveur par buffer, sans avertissement
+      # quand plusieurs sont présents (vue_ls + ts_ls sur un .vue)
+      settings.attach_navic = false;
+    };
+    navic = {
+      enable = true;
+      settings.lsp = {
+        auto_attach = true;
+        preference  = [ "ts_ls" ];
+      };
     };
     # Botome info bar
     lualine = {
@@ -17,7 +27,8 @@
       settings.options.globalstatus = true;
     };
 
-    # Which-key config
+    # Which-key config : affiche les suites possibles d'un raccourci commencé
+    # (<leader>, g, z, ], [, ", <C-w>…)
     which-key = {
       enable = true;
     };
@@ -108,11 +119,19 @@
 
   keymaps = [
     {
+      key = "<leader>?";
+      action.__raw = "function() require('which-key').show({ global = false }) end";
+      options = {
+        silent = true;
+        desc = "Raccourcis propres au buffer";
+      };
+    }
+    {
       key = "<A-x>";
       action = "<cmd>BufferClose<cr>";
       options = {
         silent = true;
-        desc = "";
+        desc = "Fermer le buffer";
       };
     }
     {
@@ -120,7 +139,7 @@
       action = "<cmd>BufferNext<cr>";
       options = {
         silent = true;
-        desc = "";
+        desc = "Buffer suivant";
       };
     }
     {
@@ -128,7 +147,7 @@
       action = "<cmd>BufferPrevious<cr>";
       options = {
         silent = true;
-        desc = "";
+        desc = "Buffer précédent";
       };
     }
     {
@@ -136,7 +155,7 @@
       action = "<cmd>BufferMoveNext<cr>";
       options = {
         silent = true;
-        desc = "";
+        desc = "Déplacer le buffer à droite";
       };
     }
     {
@@ -144,7 +163,7 @@
       action = "<cmd>BufferMovePrevious<cr>";
       options = {
         silent = true;
-        desc = "";
+        desc = "Déplacer le buffer à gauche";
       };
     }
     {
@@ -164,11 +183,23 @@
       };
     }
     {
+      # Terminaux (dont Claude Code) : un Échap seul reste au programme (interrompre
+      # Claude, fermer un menu), deux Échap repassent en mode normal pour changer de split.
+      # En revenant dans la fenêtre de Claude, la saisie reprend toute seule.
+      mode = "t";
+      key = "<Esc><Esc>";
+      action = "<C-\\><C-n>";
+      options = {
+        silent = true;
+        desc = "Quitter le mode terminal";
+      };
+    }
+    {
       key = "<C-t>";
       action = "<cmd>TmuxNavigateLeft<cr>";
       options = {
         silent = true;
-        desc = "";
+        desc = "Fenêtre ou panneau tmux à gauche";
       };
     }
     {
@@ -176,7 +207,7 @@
       action = "<cmd>TmuxNavigateDown<cr>";
       options = {
         silent = true;
-        desc = "";
+        desc = "Fenêtre ou panneau tmux en bas";
       };
     }
     {
@@ -184,7 +215,7 @@
       action = "<cmd>TmuxNavigateUp<cr>";
       options = {
         silent = true;
-        desc = "";
+        desc = "Fenêtre ou panneau tmux en haut";
       };
     }
     {
@@ -192,7 +223,7 @@
       action = "<cmd>TmuxNavigateRight<cr>";
       options = {
         silent = true;
-        desc = "";
+        desc = "Fenêtre ou panneau tmux à droite";
       };
     }
   ];

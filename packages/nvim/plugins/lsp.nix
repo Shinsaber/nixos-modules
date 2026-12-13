@@ -24,6 +24,12 @@
         eslint.enable = true;
         elmls.enable = true;
         ts_ls.enable = true;
+        # Vue : branché sur ts_ls (plugin @vue/typescript-plugin), pas sur vtsls
+        vue_ls = {
+          enable           = true;
+          vtslsIntegration = false;
+        };
+        gopls.enable = true;
         rust_analyzer = {
           enable = true;
           installCargo = true;
@@ -31,15 +37,21 @@
         };
       };
     };
-    lspkind = {
-      enable = true;
-      cmp.enable = true;
-    };
-    lsp-format = {
-      enable = true;
-    };
-    #conform-nvim = {
-    #enable = true;  };
+    # Pas de formatage automatique à la sauvegarde : nixpkgs-fmt casserait l'alignement
+    # en colonnes des fichiers Nix. Formater à la demande avec <leader>lf.
+  };
+
+  # Neovim n'affiche plus les diagnostics dans le texte par défaut (depuis 0.11)
+  diagnostic.settings = {
+    virtual_text  = true;
+    severity_sort = true;
+    float         = { border = "rounded"; source = "if_many"; };
+    # Ouvre le détail du diagnostic après un saut (]d, [d, ]e…)
+    jump.on_jump.__raw = ''
+      function(_, bufnr)
+        vim.diagnostic.open_float({ bufnr = bufnr, scope = "cursor", focus = false })
+      end
+    '';
   };
 
   # Configuration des groupes Which-key pour l'organisation des raccourcis
@@ -62,7 +74,7 @@
     # Raccourcis pour la navigation des diagnostics
     {
       key = "]d";
-      action.__raw = "function() vim.diagnostic.goto_next() end";
+      action.__raw = "function() vim.diagnostic.jump({ count = 1 }) end";
       options = {
         silent = true;
         desc = "Aller au diagnostic suivant";
@@ -70,7 +82,7 @@
     }
     {
       key = "[d";
-      action.__raw = "function() vim.diagnostic.goto_prev() end";
+      action.__raw = "function() vim.diagnostic.jump({ count = -1 }) end";
       options = {
         silent = true;
         desc = "Aller au diagnostic précédent";
@@ -78,7 +90,7 @@
     }
     {
       key = "]e";
-      action.__raw = "function() vim.diagnostic.goto_next({severity = vim.diagnostic.severity.ERROR}) end";
+      action.__raw = "function() vim.diagnostic.jump({ count = 1, severity = vim.diagnostic.severity.ERROR }) end";
       options = {
         silent = true;
         desc = "Aller à l'erreur suivante";
@@ -86,7 +98,7 @@
     }
     {
       key = "[e";
-      action.__raw = "function() vim.diagnostic.goto_prev({severity = vim.diagnostic.severity.ERROR}) end";
+      action.__raw = "function() vim.diagnostic.jump({ count = -1, severity = vim.diagnostic.severity.ERROR }) end";
       options = {
         silent = true;
         desc = "Aller à l'erreur précédente";
@@ -94,7 +106,7 @@
     }
     {
       key = "]w";
-      action.__raw = "function() vim.diagnostic.goto_next({severity = vim.diagnostic.severity.WARN}) end";
+      action.__raw = "function() vim.diagnostic.jump({ count = 1, severity = vim.diagnostic.severity.WARN }) end";
       options = {
         silent = true;
         desc = "Aller au warning suivant";
@@ -102,7 +114,7 @@
     }
     {
       key = "[w";
-      action.__raw = "function() vim.diagnostic.goto_prev({severity = vim.diagnostic.severity.WARN}) end";
+      action.__raw = "function() vim.diagnostic.jump({ count = -1, severity = vim.diagnostic.severity.WARN }) end";
       options = {
         silent = true;
         desc = "Aller au warning précédent";
@@ -160,7 +172,7 @@
     }
     {
       key = "gr";
-      action.__raw = "vim.lsp.buf.references";
+      action = "<cmd>Telescope lsp_references<cr>";
       options = {
         silent = true;
         desc = "Lister les références";
@@ -204,6 +216,50 @@
       options = {
         silent = true;
         desc = "Actions de code";
+      };
+    }
+    {
+      key = "gy";
+      action.__raw = "vim.lsp.buf.type_definition";
+      options = {
+        silent = true;
+        desc = "Aller à la définition du type";
+      };
+    }
+    {
+      key = "<leader>ls";
+      action = "<cmd>Telescope lsp_document_symbols<cr>";
+      options = {
+        silent = true;
+        desc = "Symboles du fichier";
+      };
+    }
+    {
+      key = "<leader>lS";
+      action = "<cmd>Telescope lsp_dynamic_workspace_symbols<cr>";
+      options = {
+        silent = true;
+        desc = "Symboles du projet";
+      };
+    }
+    {
+      key = "<leader>lh";
+      action.__raw = ''
+        function()
+          vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = 0 }), { bufnr = 0 })
+        end
+      '';
+      options = {
+        silent = true;
+        desc = "Afficher/masquer les indications de type";
+      };
+    }
+    {
+      key = "<leader>li";
+      action = "<cmd>checkhealth vim.lsp<cr>";
+      options = {
+        silent = true;
+        desc = "État des serveurs LSP";
       };
     }
   ];

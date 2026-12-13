@@ -2,12 +2,13 @@
 with lib;
 {
   imports = [
+    ./clipboard.nix
     ./plugins/ui.nix
     ./plugins/lsp.nix
     ./plugins/cmp.nix
     ./plugins/telescope.nix
     ./plugins/treesitter.nix
-    #./plugins/copilot.nix
+    ./plugins/claude.nix
   ];
 
   config = mkMerge [
@@ -34,9 +35,6 @@ with lib;
         " Be smart when using tabs ;)
         set smarttab
       '';
-
-      clipboard.providers.wl-copy.enable = true;
-      clipboard.providers.xclip.enable = true;
 
       colorschemes.onedark = {
         enable   = true;

@@ -1,3 +1,4 @@
+{ pkgs, ... }:
 {
   # CMP config
   plugins = {
@@ -14,6 +15,20 @@
 
     twilight = {
       enable = true;
+      # Depuis Neovim 0.12, vim.treesitter.get_parser renvoie nil au lieu de lever une
+      # erreur quand le buffer n'a pas de parseur (buffer vide, texte, terminal) : twilight
+      # plantait puis replantait à chaque mouvement. Sans parseur, il revient au mode par lignes.
+      package = pkgs.vimPlugins.twilight-nvim.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace lua/twilight/view.lua \
+            --replace-fail \
+              'local parser = vim.treesitter.get_parser(buf)' \
+              'local ok, parser = pcall(vim.treesitter.get_parser, buf) if not (ok and parser) then return nil end' \
+            --replace-fail \
+              'config.options.treesitter and pcall(vim.treesitter.get_parser, buf)' \
+              'config.options.treesitter and (function() local ok, p = pcall(vim.treesitter.get_parser, buf) return ok and p ~= nil end)()'
+        '';
+      });
       settings = {
         treesitter = true;
         dimming = {

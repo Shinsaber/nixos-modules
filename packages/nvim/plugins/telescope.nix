@@ -1,3 +1,4 @@
+{ pkgs, ... }:
 {
   # Telescope config
   plugins.telescope = {
@@ -24,6 +25,10 @@
   };
 
   plugins.fugitive.enable = true;
+
+  # Pickers git dont l'aperçu montre le diff en couleur avec difftastic (<leader>g…)
+  extraFiles."lua/shincraft/git-difft.lua".source = ./git-difft.lua;
+  extraPackages = [ pkgs.difftastic ];
 
   colorschemes.onedark.settings.highlights = {
     # https://github.com/nvim-telescope/telescope.nvim/blob/fac83a556e7b710dc31433dec727361ca062dbe9/plugin/telescope.lua#L11
@@ -104,11 +109,35 @@
       };
     }
     {
+      key = "<leader>fk";
+      action = "<cmd>Telescope keymaps<cr>";
+      options = {
+        silent = false;
+        desc = "Chercher un raccourci";
+      };
+    }
+    {
+      key = "<leader>fc";
+      action = "<cmd>Telescope commands<cr>";
+      options = {
+        silent = false;
+        desc = "Chercher une commande";
+      };
+    }
+    {
       key = "<leader>gC";
-      action = "<cmd>Telescope git_commits<cr>";
+      action.__raw = "function() require('shincraft.git-difft').commits() end";
       options = {
         silent = false;
         desc = "Lists all commit";
+      };
+    }
+    {
+      key = "<leader>gf";
+      action.__raw = "function() require('shincraft.git-difft').bcommits() end";
+      options = {
+        silent = false;
+        desc = "Historique du fichier courant";
       };
     }
     {
@@ -121,7 +150,7 @@
     }
     {
       key = "<leader>gs";
-      action = "<cmd>Telescope git_status<cr>";
+      action.__raw = "function() require('shincraft.git-difft').status() end";
       options = {
         silent = false;
         desc = "Lists current changes";
@@ -129,7 +158,7 @@
     }
     {
       key = "<leader>gS";
-      action = "<cmd>Telescope git_stash<cr>";
+      action.__raw = "function() require('shincraft.git-difft').stash() end";
       options = {
         silent = false;
         desc = "Lists stash";
