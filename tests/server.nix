@@ -116,6 +116,10 @@
                           && config.fileSystems."/".fsType == "ext4";
       rootParCle        = config.users.users.root.openssh.authorizedKeys.keys == [ "ssh-ed25519 AAAATEST moi@poste" ];
       fzfTabSansTmux    = lib.hasInfix "fzf-tab" config.programs.zsh.promptInit && !config.programs.tmux.enable;
+      # Ni kube ni docker : aucun plugin, alias ni compdef qui en dépende
+      zshSansKube       = !lib.any (p: lib.elem p config.programs.zsh.ohMyZsh.plugins) [ "helm" "kubectl" "docker" ]
+                          && !(config.programs.zsh.shellAliases ? kubectl)
+                          && !lib.hasInfix "kubecolor" config.environment.etc.zshrc.text;
       nginxAllowFrom    = lib.hasInfix "allow 10.8.0.0/24;" files.extraConfig && lib.hasInfix "deny all;" files.extraConfig
                           && lib.hasInfix "client_max_body_size 16G;" files.extraConfig;
       nginxBackendHttps = lib.hasPrefix "https://" vhosts."idm.mondomaine.fr".locations."/".proxyPass;

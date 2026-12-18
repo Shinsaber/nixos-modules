@@ -85,6 +85,11 @@
       cityDansZshrc    = lib.hasInfix "export CITY=Testville" config.environment.etc.zshrc.text;
       meteoDansTmux    = lib.hasInfix ''@tmux-weather-location "Testville"'' config.programs.tmux.extraConfig;
       fzfTabCharge     = lib.hasInfix "fzf-tab" config.programs.zsh.promptInit;
+      # kube (utilisateur moi) et docker : plugins, alias, et compdef après le chargement d'oh-my-zsh
+      zshKubeDocker    = lib.all (p: lib.elem p config.programs.zsh.ohMyZsh.plugins) [ "helm" "kubectl" "docker" ]
+                         && config.programs.zsh.shellAliases.kubectl == "kubecolor"
+                         && lib.hasInfix "compdef kubecolor=kubectl"
+                              (lib.last (lib.splitString "source $ZSH/oh-my-zsh.sh" config.environment.etc.zshrc.text));
       dockerRootless   = config.virtualisation.docker.rootless.enable;
       libvirtAvecGui   = config.virtualisation.libvirtd.enable && config.programs.virt-manager.enable;
       motDePasseSops   = config.users.users.moi.hashedPasswordFile == config.sops.secrets."users/moi-password".path

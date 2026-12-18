@@ -415,8 +415,10 @@ voir [docs/kanidm.md](docs/kanidm.md). Secrets : [docs/secrets.md](docs/secrets.
 - **you-should-use** : Suggestions d'alias
 - **fzf-tab** : Complétion via fzf
 - **any-nix-shell** : Prompt conservé dans `nix shell`
-- Plugins oh-my-zsh : git, helm, sudo, docker, kubectl, battery, colorize, colored-man-pages,
-  history-substring-search, zsh-interactive-cd, command-not-found
+- Plugins oh-my-zsh : git, sudo, colored-man-pages,
+  history-substring-search, zsh-interactive-cd, command-not-found ; helm et kubectl (avec les
+  alias `kctx`, `kns`, `kubectl` → kubecolor) si un utilisateur a `home-config.kube.enable`,
+  docker si Docker est activé
 
 ### NeoVim (`shell.nixvim.enable`)
 

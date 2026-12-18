@@ -1,6 +1,10 @@
 { config, lib, pkgs, ... }:
 
-let cfg = config.shincraft.shell.zsh;
+let
+  cfg = config.shincraft.shell.zsh;
+  # Outils installés par d'autres options : leurs plugins et alias ne sont générés que s'ils sont présents
+  kube   = lib.any (u: u.home-config.kube.enable) (lib.attrValues config.shincraft.users);
+  docker = config.virtualisation.docker.enable || config.virtualisation.docker.rootless.enable;
 in
 with lib;
 with types;
@@ -49,24 +53,16 @@ with types;
           cat  = "bat";
           vi   = "vim";
           v    = "vim";
-
-          kctx    = "kubectx";
-          kns     = "kubens";
-          kubectl = "kubecolor";
         };
 
         ohMyZsh = {
           enable = true;
+          # helm, kubectl et docker : ajoutés par les blocs plus bas si l'outil est installé
           plugins = [
             "git"
-            "helm"
             "sudo"
             "forgit"
-            "docker"
-            "battery"
-            "kubectl"
             "autopair"
-            "colorize"
             "auto-notify"
             "you-should-use"
             "colored-man-pages"
@@ -93,6 +89,27 @@ with types;
       users = {
         defaultUserShell = pkgs.zsh;
       };
+    })
+
+    # Kubernetes : outils installés par home-manager (home-config.kube.enable d'au moins un utilisateur)
+    (mkIf (cfg.enable && kube) {
+      programs.zsh = {
+        ohMyZsh.plugins = [ "helm" "kubectl" ];
+        shellAliases = {
+          kctx    = "kubectx";
+          kns     = "kubens";
+          kubectl = "kubecolor";
+        };
+        # Après oh-my-zsh, dont le plugin kubectl déclare la complétion. Testé à l'ouverture du
+        # shell : sur le même host, un autre utilisateur peut ne pas avoir kubectl.
+        interactiveShellInit = mkAfter ''
+          (( $+_comps[kubectl] )) && compdef kubecolor=kubectl
+        '';
+      };
+    })
+
+    (mkIf (cfg.enable && docker) {
+      programs.zsh.ohMyZsh.plugins = [ "docker" ];
     })
 
     (mkIf cfg.powerlevel10k.enable {
