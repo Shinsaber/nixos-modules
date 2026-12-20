@@ -13,6 +13,8 @@
         rootSshKeys = [ "ssh-ed25519 AAAATEST moi@poste" ];
       };
       system.ssh.allowFrom = [ "192.168.1.0/24" "fd00::/8" ];   # SSH activé par proxmoxGuest
+      # Agent de supervision : exporters fail2ban, nginx et PostgreSQL ajoutés d'après les services
+      system.monitoring = { enable = true; server = "192.168.1.20"; address = "192.168.1.10"; };
       system.backup = {
         enable   = true;
         bucket   = "backups";
@@ -156,6 +158,15 @@
       acmeP384          = config.security.acme.certs != {}
                           && lib.all (c: c.keyType == "ec384") (lib.attrValues config.security.acme.certs);
       jobsRestic        = lib.sort lib.lessThan (lib.attrNames config.services.restic.backups) == [ "collectionnard" "kanidm" "nextcloud" "romm" ];
+      # Sans startAt propre au job : heure commune de shincraft.system.backup
+      jobsHeureCommune  = config.services.restic.backups.nextcloud.timerConfig.OnCalendar == "*-*-* 03:00:00";
+      # Exporters selon les services ; le vhost de la page de statut nginx ne remplace pas le vhost
+      # par défaut du proxy (444) hors de 127.0.0.1
+      agentExporters    = config.shincraft.system.monitoring.target.exporters == { node = 9100; fail2ban = 9191; nginx = 9113; postgres = 9187; }
+                          && config.services.prometheus.exporters.postgres.runAsLocalSuperUser
+                          && config.systemd.services.prometheus-fail2ban-exporter.environment.F2B_WEB_LISTEN_ADDRESS == "0.0.0.0:9191"
+                          && config.services.nginx.virtualHosts.localhost.locations."/".return == "444"
+                          && config.services.nginx.virtualHosts."_".default;
       dumpPostgres      = lib.sort lib.lessThan config.services.postgresqlBackup.databases == [ "collectionnard" "nextcloud" ];
       secretsSops       = lib.all (n: config.sops.secrets ? ${n}) secrets;
       nextcloudApps     = lib.all (a: config.services.nextcloud.extraApps ? ${a}) [ "calendar" "user_oidc" "onlyoffice" ];

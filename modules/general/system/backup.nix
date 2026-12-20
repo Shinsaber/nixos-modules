@@ -44,7 +44,7 @@ with lib;
           ++ optional (job.prepareCommand != "") job.prepareCommand;
       in if commands == [] then null else concatStringsSep "\n" commands;
       timerConfig = {
-        OnCalendar         = cfg.startAt;
+        OnCalendar         = if job.startAt != null then job.startAt else cfg.startAt;
         Persistent         = true;
         RandomizedDelaySec = "15m";
       };

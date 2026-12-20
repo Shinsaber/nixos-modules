@@ -12,6 +12,7 @@ with types;
     ./ssh.nix
     ./sops.nix
     ./backup.nix
+    ./monitoring.nix
   ];
 
   config = mkMerge [

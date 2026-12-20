@@ -48,7 +48,7 @@ au lieu de sops.
 | `server.onlyoffice`     | `onlyoffice/jwt-secret`          | sans `jwtSecretFile` (même valeur côté Nextcloud) |
 | `server.nextcloud.onlyoffice` | `onlyoffice/jwt-secret`  | `onlyoffice.enable`                              |
 | `system.backup`         | `backup/s3-secret`               | `backup.enable`, s'il y a au moins un job       |
-|                         | `backup/<job>-password`          | pour chaque job (`nextcloud`, `kanidm`, `romm`, `collectionnard`…) |
+|                         | `backup/<job>-password`          | pour chaque job (`nextcloud`, `kanidm`, `romm`, `collectionnard`, `monitoring`…) |
 | `users.<nom>`           | `users/<nom>-password`           | `user-config.sopsPassword` (hash `mkpasswd -m yescrypt`) |
 | `server.romm`           | `romm/db-password`               | toujours                                         |
 |                         | `romm/db-root-password`          | toujours                                         |
@@ -57,6 +57,9 @@ au lieu de sops.
 |                         | `romm/retroachievements-api-key` | `retroachievements.enable`                       |
 |                         | `romm/steamgriddb-api-key`       | `steamgriddb.enable`                             |
 | `server.collectionnard` | `collectionnard/jwt-secret`      | sans `jwtSecretFile` (`openssl rand -base64 48`) |
+| `server.monitoring`     | `grafana/admin-password`         | sans `grafana.adminPasswordFile` (lu à la création de la base) |
+|                         | `grafana/secret-key`             | sans `grafana.secretKeyFile` (ne plus la changer) |
+|                         | `oidc/<clientId>`                | `grafana.oidc.enable`, sans `clientSecretFile` (même valeur côté Kanidm) |
 
 Un fichier de secrets prend la forme d'un YAML imbriqué (la clé `nextcloud/s3-secret`
 correspond à `nextcloud:` → `s3-secret:`) :

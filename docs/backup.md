@@ -26,8 +26,9 @@ déclarer. Un job par service, déposé dans `s3:https://<hostname>/<bucket>/<ho
 | `nextcloud` | dump PostgreSQL de `nextcloud` + `/var/lib/nextcloud/config` (`config.php`) |
 | `kanidm`    | exports nocturnes de Kanidm (`online_backup`, 02:00, 7 versions locales)  |
 | `romm`      | dump MariaDB (`mariadb-dump` dans le conteneur `romm-db`), sans la bibliothèque |
+| `monitoring` | snapshots VictoriaMetrics et VictoriaLogs + base Grafana, **toutes les heures** (voir [monitoring.md](monitoring.md)) |
 
-Déroulement (03:00 par défaut, rattrapé au démarrage si la machine était éteinte) :
+Déroulement (03:00 par défaut ou `startAt` du job, rattrapé au démarrage si la machine était éteinte) :
 1. les bases déclarées dans `postgresDatabases` sont dumpées (`pg_dump`, zstd) dans
    `/var/backup/postgresql/<base>.sql.zst` ;
 2. `prepareCommand` est exécuté s'il est défini ;
@@ -50,6 +51,7 @@ dépôt des hosts, ils survivent à la perte de la machine.
 shincraft.system.backup.jobs = {
   nextcloud.paths     = [ "/var/lib/nextcloud/data" ];   # fichiers, si Nextcloud n'est pas sur S3
   kanidm.pruneOpts    = [ "--keep-daily 30" ];           # rétention propre à un job
+  kanidm.startAt      = "*-*-* 01:00:00";                # fréquence propre à un job (OnCalendar)
   romm.enable         = false;                           # désactiver un job
 
   # job libre

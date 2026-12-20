@@ -15,6 +15,7 @@ let
     workstation = import ./workstation.nix;
     server      = import ./server.nix;
     backend     = import ./backend.nix;
+    monitoring  = import ./monitoring.nix;
   };
 
   mkCheck = name: case:

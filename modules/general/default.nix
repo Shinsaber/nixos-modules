@@ -272,8 +272,60 @@ in
                   default     = null;
                   description = "Rétention propre à ce job (défaut : `backup.pruneOpts`)";
                 };
+                startAt           = mkOption {
+                  type        = nullOr str;
+                  default     = null;
+                  example     = "hourly";
+                  description = "Fréquence propre à ce job, format systemd OnCalendar (défaut : `backup.startAt`)";
+                };
               };
             });
+          };
+        };
+        monitoring    = {
+          enable   = mkEnableOption ''
+            agent de supervision : exporters Prometheus (node avec l'état des unités systemd, puis
+            fail2ban, nginx et PostgreSQL s'ils tournent) lisibles par le seul serveur de monitoring, et
+            envoi du journal systemd à ce serveur'';
+          server   = mkOption {
+            type        = str;
+            example     = "192.168.1.20";
+            description = ''
+              Adresse IP du serveur de monitoring (`shincraft.server.monitoring`) : seule autorisée par
+              le pare-feu à lire les exporters, elle reçoit le journal.
+            '';
+          };
+          address  = mkOption {
+            type        = str;
+            example     = "192.168.1.30";
+            description = "Adresse IP de cette machine vue du serveur de monitoring (cible de la collecte)";
+          };
+          logs     = mkOption {
+            type        = bool;
+            default     = true;
+            description = ''
+              Envoyer le journal systemd au serveur (`systemd-journal-upload`). Le journal local reste
+              persistant : après une coupure du serveur, l'envoi reprend là où il s'était arrêté.
+            '';
+          };
+          logsPort = mkOption {
+            type        = ints.u16;
+            default     = 9429;
+            description = "Port de réception du journal sur le serveur (`shincraft.server.monitoring.logs.port`)";
+          };
+          target   = mkOption {
+            readOnly    = true;
+            type        = submodule {
+              options = {
+                address   = mkOption { type = str; };
+                exporters = mkOption { type = attrsOf ints.u16; };
+              };
+            };
+            description = ''
+              Cible de collecte de cette machine (adresse, ports des exporters actifs), calculée par le
+              module : à reporter dans `shincraft.server.monitoring.targets` du serveur, en la lisant
+              dans `nixosConfigurations` (voir docs/monitoring.md).
+            '';
           };
         };
         proxmoxGuest  = {

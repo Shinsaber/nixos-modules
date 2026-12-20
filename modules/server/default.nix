@@ -9,5 +9,6 @@
     ./kanidm
     ./onlyoffice
     ./collectionnard
+    ./monitoring
   ];
 }

@@ -33,7 +33,14 @@ config.shincraft
 │  │  ├──key       = Access key ID (secret sops backup/s3-secret)
 │  │  ├──startAt   = Heure des sauvegardes (défaut : 03:00)
 │  │  ├──pruneOpts = Rétention (défaut : 7 jours, 4 semaines, 6 mois)
-│  │  └──jobs."<job>" = Remplis par les modules (nextcloud, kanidm, romm, collectionnard) : paths, postgresDatabases, prepareCommand, pruneOpts, enable
+│  │  └──jobs."<job>" = Remplis par les modules (nextcloud, kanidm, romm, collectionnard, monitoring) : paths, postgresDatabases, prepareCommand, pruneOpts, startAt, enable
+│  ├──monitoring
+│  │  ├──enable   = Agent de supervision : exporters node (+ unités systemd), fail2ban, nginx, PostgreSQL selon les services, lus par le seul serveur ; envoi du journal (voir docs/monitoring.md)
+│  │  ├──server   = IP du serveur de monitoring (seule autorisée sur les exporters)
+│  │  ├──address  = IP de cette machine vue du serveur
+│  │  ├──logs     = Envoyer le journal systemd au serveur (défaut : true)
+│  │  ├──logsPort = Port de réception du journal sur le serveur (défaut : 9429)
+│  │  └──target   = Lecture seule : cible à reporter dans server.monitoring.targets
 │  └──proxmoxGuest
 │     ├──enable      = Profil de VM invitée Proxmox (agent QEMU, virtio, SSH durci, bootloader)
 │     ├──firmware    = "bios" (grub) ou "uefi" (systemd-boot), obligatoire
@@ -206,16 +213,41 @@ config.shincraft.server
 │  ├──steamgriddb.enable       = Enable SteamGridDB (sops romm/steamgriddb-api-key)
 │  ├──hasheous.enable          = Enable Hasheous metadata provider (default: true)
 │  └──configFile               = RomM config.yml (default: ./modules/server/romm/config.yml)
-└──collectionnard
-   ├──enable         = Install Collectionnard, built from a release (hardened systemd service + PostgreSQL)
-   ├──hostName       = Domain of the local nginx vhost (HTTP, TLS on the reverse proxy)
-   ├──package        = Server package (default: ./modules/server/collectionnard/package.nix)
-   ├──webPackage     = Front-end package (same file)
-   ├──port           = Local API port, never opened (default: 8085)
-   ├──openFirewall   = Open port 80 for the reverse proxy
-   ├──trustedProxies = Reverse proxies trusted for X-Real-IP
-   ├──jwtSecretFile  = JWT signing key file (default: sops collectionnard/jwt-secret)
-   └──settings       = Extra server environment (MEMBER_INVITES, EXTERNAL_USER_AGENT…)
+├──collectionnard
+│  ├──enable         = Install Collectionnard, built from a release (hardened systemd service + PostgreSQL)
+│  ├──hostName       = Domain of the local nginx vhost (HTTP, TLS on the reverse proxy)
+│  ├──package        = Server package (default: ./modules/server/collectionnard/package.nix)
+│  ├──webPackage     = Front-end package (same file)
+│  ├──port           = Local API port, never opened (default: 8085)
+│  ├──openFirewall   = Open port 80 for the reverse proxy
+│  ├──trustedProxies = Reverse proxies trusted for X-Real-IP
+│  ├──jwtSecretFile  = JWT signing key file (default: sops collectionnard/jwt-secret)
+│  └──settings       = Extra server environment (MEMBER_INVITES, EXTERNAL_USER_AGENT…)
+└──monitoring
+   ├──enable         = VictoriaMetrics + VictoriaLogs + Grafana, bases en local seulement (voir docs/monitoring.md)
+   ├──hostName       = Domaine de Grafana (vhost nginx local, TLS sur le reverse proxy)
+   ├──openFirewall   = Ouvrir le port 80 au reverse proxy
+   ├──retention      = Conservation des métriques et des journaux (défaut : "1y")
+   ├──scrapeInterval = Intervalle de collecte (défaut : "30s")
+   ├──targets."<nom>" = Machines collectées : address, exporters (ports par nom) ; target de l'agent
+   ├──logs
+   │  ├──port                = Réception du journal via nginx : envoi seul, IP de l'expéditeur imposée (défaut : 9429)
+   │  ├──allowFrom           = Autres sources du journal (ex. hôte Proxmox), en plus des targets
+   │  ├──maxDiskUsagePercent = Suppression des jours les plus anciens au-delà de ce taux (défaut : 90)
+   │  └──syslog
+   │     ├──port      = Port UDP syslog (défaut : 5514)
+   │     └──allowFrom = Sources syslog (ex. RouterOS) ; vide : pas de réception
+   ├──grafana
+   │  ├──adminPasswordFile = Compte admin local (défaut : sops grafana/admin-password)
+   │  ├──secretKeyFile     = Clé de chiffrement de la base (défaut : sops grafana/secret-key)
+   │  └──oidc
+   │     ├──enable           = SSO Kanidm (OAuth2 + PKCE)
+   │     ├──kanidmUrl        = Adresse de Kanidm
+   │     ├──clientId         = Client OAuth2 (défaut : grafana)
+   │     ├──clientSecretFile = Secret du client (défaut : sops oidc/<clientId>)
+   │     ├──role             = Rôle des utilisateurs Kanidm : Viewer, Editor ou Admin (défaut)
+   │     └──ssoOnly          = Formulaire de mot de passe masqué, redirection vers Kanidm
+   └──restoreOnEmpty = Avec system.backup : restaurer les bases vides au démarrage (défaut : true)
 ```
 
 Collectionnard : version et hashes dans `package.nix` ; administration avec la commande
@@ -345,6 +377,11 @@ voir [docs/nextcloud.md](docs/nextcloud.md).
 
 restic vers S3, un dépôt et une clé de chiffrement par service :
 voir [docs/backup.md](docs/backup.md).
+
+### Supervision
+
+Voir [docs/monitoring.md](docs/monitoring.md) : serveur VictoriaMetrics + VictoriaLogs + Grafana,
+agent sur chaque VM, sources hors NixOS (Proxmox, RouterOS), sauvegarde horaire et restauration.
 
 ### Kanidm (SSO)
 
