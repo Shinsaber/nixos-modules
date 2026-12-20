@@ -120,6 +120,11 @@ with types;
         wantedBy = [ "podman-romm.service" "podman-romm-db.service" ];
       };
 
+      # rommDataPath peut être un montage réseau (rclone, NFS…) : le conteneur doit démarrer après
+      # lui, sinon podman monte le dossier local resté dessous et ne voit jamais le montage arrivé
+      # ensuite. Si le montage échoue, RomM ne démarre pas (plutôt que d'écrire sur le disque local).
+      systemd.services."podman-romm".unitConfig.RequiresMountsFor = [ cfg.rommDataPath ];
+
       virtualisation.oci-containers.containers = {
 
         romm-db = {

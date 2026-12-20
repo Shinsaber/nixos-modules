@@ -178,6 +178,8 @@
                           && config.services.kanidm.provision.systems.oauth2 ? nextcloud;
       rommConteneurs    = config.virtualisation.oci-containers.containers ? romm
                           && config.virtualisation.oci-containers.containers ? romm-db;
+      # Le conteneur attend le montage de la bibliothèque (souvent un montage réseau)
+      rommMontage       = lib.elem "/srv/romm" config.systemd.services.podman-romm.unitConfig.RequiresMountsFor;
       # Arrêt propre de MariaDB : podman stop laisse 90 s, systemd 120 s
       rommDbArret       = lib.elem "--stop-timeout=90" config.virtualisation.oci-containers.containers.romm-db.extraOptions
                           && config.systemd.services.podman-romm-db.serviceConfig.TimeoutStopSec > 90;

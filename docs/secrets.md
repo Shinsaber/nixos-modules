@@ -71,6 +71,50 @@ oidc:
   nextcloud: "…"
 ```
 
+## Générer une valeur
+
+Outils absents du système : préfixer par `nix shell nixpkgs#<paquet> -c` (`openssl`, `pwgen`,
+`xkcdpass`, `mkpasswd`, `jq`). Du plus simple au plus complexe :
+
+```sh
+# Secret lu seulement par des machines (JWT, OIDC, clé de session, mot de passe restic ou de
+# base de données) : le choix par défaut
+openssl rand -hex 32                     # 64 caractères 0-9a-f, 256 bits
+openssl rand -base64 48                  # 64 caractères A-Za-z0-9+/, 384 bits
+
+# Mot de passe sans symboles (champ de longueur limitée, service qui refuse les symboles)
+LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 32; echo                  # 32 caractères, 190 bits
+pwgen -s 32 1                                                                 # équivalent
+
+# Mot de passe avec symboles (service qui en exige)
+LC_ALL=C tr -dc 'A-Za-z0-9!%*+,.:=?@^_~-' </dev/urandom | head -c 24; echo    # 24 caractères, 150 bits
+
+# Phrase de passe à taper ou à retenir (admin Grafana ou Kanidm, mot de passe de session)
+xkcdpass -n 6 -d -                             # 6 mots anglais, ~76 bits
+xkcdpass -w fr-freelang -v '[a-z]' -n 6 -d -   # 6 mots français sans accents, ~79 bits
+
+# Mot de passe d'un utilisateur (secret users/<nom>-password) : c'est le hash qui va dans sops
+mkpasswd -m yescrypt                     # demande le mot de passe, affiche $y$…
+```
+
+- **Symboles** : éviter `"`, `'`, `\`, `$`, `` ` ``, `#` et l'espace. Les secrets finissent dans
+  des fichiers d'environnement (`sops.templates`, ex. RomM) ou de configuration qui les
+  interpréteraient (c'est pourquoi la commande `tr` donne la liste des symboles au lieu de
+  `pwgen -y`). Pour un mot de passe placé dans une URL (`utilisateur:motdepasse@hôte`), rester
+  en alphanumérique.
+- **Dans le YAML**, mettre la valeur entre guillemets (`"…"`) : sans eux, une valeur qui commence
+  par `*`, `!`, `@`, `%`… ou qui ressemble à un nombre est mal lue.
+- Les **clés d'API** (ScreenScraper, RetroAchievements, SteamGridDB) et les **identifiants S3**
+  sont fournis par le service, ils ne se génèrent pas.
+
+Pour écrire la valeur directement dans le fichier, sans qu'elle s'affiche ni passe dans
+l'historique du shell (`sops set` attend une chaîne JSON, d'où `jq -R .` ; le fichier doit
+déjà exister) :
+
+```sh
+openssl rand -hex 32 | jq -R . | sops set --value-stdin secrets/mavm.yaml '["romm"]["auth-secret-key"]'
+```
+
 ## Mise en place (dépôt des hosts)
 
 1. **Clé personnelle** (pour éditer les secrets) : au choix.
