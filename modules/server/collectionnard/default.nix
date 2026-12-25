@@ -24,6 +24,8 @@ let
     TRUSTED_PROXY  = "true";   # X-Real-IP posé par le nginx local
     SEED_ON_EMPTY  = "false";
     LOG_FORMAT     = "text";
+    # LOG_DIR non posé : journal du serveur (adresses IP des requêtes comprises) dans journald, dont la
+    # conservation est celle de la machine (et de la supervision si elle reçoit le journal)
   } // cfg.settings;
 
   # Le secret est lu depuis le credential systemd (fichier sops ou fourni par le host)
@@ -116,7 +118,7 @@ with types;
     settings = mkOption {
       type        = attrsOf str;
       default     = {};
-      example     = { MEMBER_INVITES = "true"; EXTERNAL_USER_AGENT = "Collectionnard/1.0 (+https://colec.mondomaine.fr)"; };
+      example     = { MEMBER_INVITES = "true"; CATALOG_LICENSE = "CC-BY-SA-4.0"; EXTERNAL_USER_AGENT = "Collectionnard/1.0 (+https://colec.mondomaine.fr)"; };
       description = "Variables d'environnement supplémentaires du serveur (voir le README de Collectionnard)";
     };
   };
@@ -195,6 +197,11 @@ with types;
     # Équivalent de web/nginx.conf : SPA statique + proxy de l'API
     services.nginx = {
       enable = true;
+      # Lectures publiques limitées par adresse IP (zone public_reads de web/nginx.conf, nommée ici pour ne
+      # pas gêner les autres vhosts de la machine)
+      appendHttpConfig = ''
+        limit_req_zone $binary_remote_addr zone=colec_public_reads:10m rate=10r/s;
+      '';
       # Journal d'accès sans query string (jetons de partage, d'invitation et de lien d'ami) :
       # format commun de modules/server/nginx
       virtualHosts.${cfg.hostName} = {
@@ -249,6 +256,14 @@ with types;
           # Sources externes : un aperçu enchaîne les appels (le serveur les borne à 2 min)
           "/api/v1/external/".extraConfig = ''
             proxy_read_timeout 150s;
+            proxy_pass ${api};
+            ${proxyHeaders}
+          '';
+          # Pages publiques d'un profil ou d'une collection, liens de partage, textes légaux, signalement par
+          # un visiteur : 10 requêtes par seconde et par adresse (rafale de 40), 429 au-delà
+          "~ ^/api/v1/(public|share|legal|notices)(/|$)".extraConfig = ''
+            limit_req zone=colec_public_reads burst=40 nodelay;
+            limit_req_status 429;
             proxy_pass ${api};
             ${proxyHeaders}
           '';

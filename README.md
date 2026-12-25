@@ -223,6 +223,19 @@ config.shincraft.server
 │  ├──trustedProxies = Reverse proxies trusted for X-Real-IP
 │  ├──jwtSecretFile  = JWT signing key file (default: sops collectionnard/jwt-secret)
 │  └──settings       = Extra server environment (MEMBER_INVITES, EXTERNAL_USER_AGENT…)
+├──ntfy
+│  ├──enable       = Serveur de notifications push, accès refusé sans compte (voir docs/monitoring.md)
+│  ├──hostName     = Domaine public de ntfy (HTTPS sur le reverse proxy), celui des applis
+│  ├──port         = Port local (défaut : 2586)
+│  ├──vhost        = vhost nginx local pour un proxy distant ; false si ntfy est sur la machine du proxy (défaut : true)
+│  ├──openFirewall = Ouvrir le port 80 au reverse proxy
+│  ├──iosPush      = Notifications iOS (relève relayée par ntfy.sh, sans le contenu)
+│  └──users."<nom>" = Comptes ntfy
+│     ├──topics           = Droits par sujet : read-only, write-only, read-write
+│     ├──password         = Connexion par mot de passe (défaut : true ; false = jeton seul)
+│     ├──passwordHashFile = Empreinte bcrypt (défaut : sops ntfy/<nom>-password-hash)
+│     ├──token            = Jeton d'accès, pour un service
+│     └──tokenFile        = Jeton (défaut : sops ntfy/<nom>-token)
 └──monitoring
    ├──enable         = VictoriaMetrics + VictoriaLogs + Grafana, bases en local seulement (voir docs/monitoring.md)
    ├──hostName       = Domaine de Grafana (vhost nginx local, TLS sur le reverse proxy)
@@ -247,6 +260,44 @@ config.shincraft.server
    │     ├──clientSecretFile = Secret du client (défaut : sops oidc/<clientId>)
    │     ├──role             = Rôle des utilisateurs Kanidm : Viewer, Editor ou Admin (défaut)
    │     └──ssoOnly          = Formulaire de mot de passe masqué, redirection vers Kanidm
+   ├──proxmox
+   │  ├──enable    = Métriques de l'API Proxmox VE (pve-exporter local, jeton en lecture seule)
+   │  ├──name      = Nom de l'hôte dans les métriques, le même que dans targets (défaut : proxmox)
+   │  ├──address   = Adresse de l'API, telle que dans son certificat
+   │  ├──port      = Port de l'API (défaut : 8006)
+   │  ├──user      = Utilisateur du jeton, rôle PVEAuditor (défaut : monitoring@pve)
+   │  ├──tokenName = Nom du jeton (défaut : monitoring)
+   │  ├──tokenFile = Valeur du jeton (défaut : sops pve/token)
+   │  └──caFile    = Autorité du certificat de l'API (défaut : autorités du système)
+   ├──routers."<nom>" = Routeurs RouterOS lus par mktxp en API-SSL vérifiée
+   │  ├──address       = Adresse de l'API, telle que dans son certificat
+   │  ├──port          = Port api-ssl (défaut : 8729)
+   │  ├──user          = Utilisateur RouterOS, droits read + api (défaut : mktxp)
+   │  ├──passwordFile  = Mot de passe (défaut : sops routeros/<nom>-password)
+   │  ├──caFile        = Autorité du certificat api-ssl (défaut : autorités du système)
+   │  └──checkHostname = Vérifier que le certificat porte address (défaut : true)
+   ├──alerting
+   │  ├──enable     = vmalert + Alertmanager : critiques sur ntfy (SMS en secours), avertissements ntfy + e-mail en journée
+   │  ├──ntfy
+   │  │  ├──url       = Serveur ntfy, adresse publique
+   │  │  ├──topic     = Sujet (défaut : alertes)
+   │  │  └──tokenFile = Jeton de publication (défaut : sops ntfy/monitoring-token)
+   │  ├──sms
+   │  │  ├──enable  = SMS Free Mobile quand ntfy échoue (critiques seulement)
+   │  │  ├──user    = Identifiant Free Mobile
+   │  │  └──keyFile = Clé de l'API (défaut : sops alerting/free-mobile-key)
+   │  ├──email
+   │  │  ├──enable       = E-mail des avertissements
+   │  │  ├──to, from     = Destinataire, expéditeur
+   │  │  ├──smarthost    = Serveur SMTP:port, TLS obligatoire
+   │  │  ├──username     = Compte SMTP (défaut : from)
+   │  │  └──passwordFile = Mot de passe (défaut : sops alerting/smtp-password)
+   │  ├──heartbeat
+   │  │  ├──enable   = Battement de cœur vers un service externe (healthchecks.io…)
+   │  │  ├──urlFile  = Adresse à appeler (défaut : sops alerting/heartbeat-url)
+   │  │  └──interval = Période (défaut : "5m")
+   │  ├──quietHours = Heures calmes des avertissements : start, end, timeZone (défaut : 22:00-08:00 Europe/Paris ; null : aucune)
+   │  └──logSilence = Source de journaux muette au-delà de ce silence, en secondes (défaut : 3600)
    └──restoreOnEmpty = Avec system.backup : restaurer les bases vides au démarrage (défaut : true)
 ```
 
@@ -381,7 +432,8 @@ voir [docs/backup.md](docs/backup.md).
 ### Supervision
 
 Voir [docs/monitoring.md](docs/monitoring.md) : serveur VictoriaMetrics + VictoriaLogs + Grafana,
-agent sur chaque VM, sources hors NixOS (Proxmox, RouterOS), sauvegarde horaire et restauration.
+agent sur chaque VM, sources hors NixOS (Proxmox, RouterOS), sauvegarde horaire et restauration,
+alertes (ntfy auto-hébergé, SMS Free Mobile en secours, e-mail, battement de cœur externe).
 
 ### Kanidm (SSO)
 

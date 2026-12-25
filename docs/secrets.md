@@ -60,6 +60,14 @@ au lieu de sops.
 | `server.monitoring`     | `grafana/admin-password`         | sans `grafana.adminPasswordFile` (lu à la création de la base) |
 |                         | `grafana/secret-key`             | sans `grafana.secretKeyFile` (ne plus la changer) |
 |                         | `oidc/<clientId>`                | `grafana.oidc.enable`, sans `clientSecretFile` (même valeur côté Kanidm) |
+|                         | `pve/token`                      | `proxmox.enable`, sans `proxmox.tokenFile` (valeur affichée par `pveum user token add`) |
+|                         | `routeros/<nom>-password`        | pour chaque `routers.<nom>`, sans `passwordFile` |
+| `server.monitoring.alerting` | `ntfy/monitoring-token`    | sans `ntfy.tokenFile` (même valeur que sur le serveur ntfy) |
+|                         | `alerting/free-mobile-key`       | `sms.enable`, sans `sms.keyFile` (clé de l'espace abonné Free Mobile) |
+|                         | `alerting/smtp-password`         | `email.enable`, sans `email.passwordFile`        |
+|                         | `alerting/heartbeat-url`         | `heartbeat.enable`, sans `heartbeat.urlFile` (adresse de ping, ex. healthchecks.io) |
+| `server.ntfy`           | `ntfy/<nom>-password-hash`       | pour chaque `users.<nom>` avec `password` (défaut), sans `passwordHashFile` (`ntfy user hash`) |
+|                         | `ntfy/<nom>-token`               | `users.<nom>.token`, sans `tokenFile` (`ntfy token generate`) |
 
 Un fichier de secrets prend la forme d'un YAML imbriqué (la clé `nextcloud/s3-secret`
 correspond à `nextcloud:` → `s3-secret:`) :
@@ -74,7 +82,7 @@ oidc:
 ## Générer une valeur
 
 Outils absents du système : préfixer par `nix shell nixpkgs#<paquet> -c` (`openssl`, `pwgen`,
-`xkcdpass`, `mkpasswd`, `jq`). Du plus simple au plus complexe :
+`xkcdpass`, `mkpasswd`, `jq`, `ntfy-sh` pour `ntfy`). Du plus simple au plus complexe :
 
 ```sh
 # Secret lu seulement par des machines (JWT, OIDC, clé de session, mot de passe restic ou de
@@ -95,6 +103,10 @@ xkcdpass -w fr-freelang -v '[a-z]' -n 6 -d -   # 6 mots français sans accents, 
 
 # Mot de passe d'un utilisateur (secret users/<nom>-password) : c'est le hash qui va dans sops
 mkpasswd -m yescrypt                     # demande le mot de passe, affiche $y$…
+
+# Compte ntfy : empreinte du mot de passe (secret ntfy/<nom>-password-hash) et jeton (ntfy/<nom>-token)
+ntfy user hash                           # demande le mot de passe deux fois, affiche $2a$…
+ntfy token generate                      # tk_…
 ```
 
 - **Symboles** : éviter `"`, `'`, `\`, `$`, `` ` ``, `#` et l'espace. Les secrets finissent dans

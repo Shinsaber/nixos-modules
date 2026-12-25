@@ -50,7 +50,9 @@ let
     }) (lib.filterAttrs (_: t: t.exporters ? ${name}) cfg.targets);
   }) exporterNames;
 
-  dashboards = import ./dashboards.nix { inherit lib pkgs cfg exporterNames; };
+  # Nom de machine par adresse IP (sources de journaux), pour la vue d'ensemble et les alertes
+  hostNames  = import ./names.nix { inherit lib cfg; inherit (config.networking) hosts; };
+  dashboards = import ./dashboards.nix { inherit lib pkgs cfg exporterNames hostNames; };
 
   # Sauvegarde : snapshots cohérents des deux bases et copie de la base Grafana, rassemblés à un
   # chemin fixe en liens physiques (aucune place en plus ; restic ne relit que les nouveaux fichiers
@@ -183,6 +185,9 @@ in
 with lib;
 with types;
 {
+  # Proxmox VE et routeurs RouterOS (exporters locaux)
+  imports = [ ./devices.nix ./alerting.nix ];
+
   options.shincraft.server.monitoring = {
     enable = mkEnableOption "Serveur de supervision : VictoriaMetrics (métriques), VictoriaLogs (journaux) et Grafana";
 

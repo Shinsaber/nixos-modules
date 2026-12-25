@@ -4,16 +4,29 @@
 #
 # Mise à jour : changer `version`, puis remplacer les trois hashes par `lib.fakeHash` un par un
 # et reprendre la valeur donnée par l'erreur de `nix build` (src, puis vendorHash, puis npmDepsHash).
-{ lib, fetchFromGitHub, buildGoModule, buildNpmPackage, nodejs_22 }:
+{ lib, fetchFromGitHub, fetchurl, buildGoModule, buildNpmPackage, go_1_27, nodejs_22 }:
 
 let
-  version = "v0.8.0";
+  version = "v0.9.0";
+
+  # Go ≥ 1.27.5 (GO-2026-7037 à 7039, 7049, 7051, 7052 : net/http, mime/multipart, encoding/json, signalées par
+  # govulncheck sur le binaire compilé en 1.27.4), comme le flake et l'image de Collectionnard v0.9.0. nixpkgs en est
+  # à 1.27.4 le 2026-12-20 : source officielle de go.dev, empreinte reprise du flake amont. La surcharge s'efface
+  # d'elle-même quand nixpkgs fournit go_1_27 ≥ 1.27.5 (la retirer alors).
+  go = if lib.versionAtLeast go_1_27.version "1.27.5" then go_1_27
+       else go_1_27.overrideAttrs (old: rec {
+         version = "1.27.5";
+         src = fetchurl {
+           url  = "https://go.dev/dl/go${version}.src.tar.gz";
+           hash = "sha256-cri6xmlmaxpycG8HA7q/iTbzFhg6/UzcR5rbKlmzR3k=";
+         };
+       });
 
   src = fetchFromGitHub {
     owner = "Shinsaber";
     repo  = "collectionnard";
     rev   = "${version}";
-    hash  = "sha256-ckgr0kYN3Sc3zPrxxbwqae5LtqoJeOwtI3MP2wuRa0c=";
+    hash  = "sha256-eBgXUOtGq1uAOC5aToZbH/lPHzxz3pCtstgprEDSx9E=";
   };
 
   meta = {
@@ -23,7 +36,7 @@ let
   };
 in
 {
-  server = buildGoModule {
+  server = (buildGoModule.override { inherit go; }) {
     pname = "collectionnard-server";
     inherit version src;
     sourceRoot = "${src.name}/server";
@@ -50,7 +63,7 @@ in
     inherit version src;
     sourceRoot  = "${src.name}/web";
     nodejs      = nodejs_22;
-    npmDepsHash = "sha256-5qfm7SKOx3lABj9Hvoc6HUfrMo0xNBeCITiVE0H/cPE=";
+    npmDepsHash = "sha256-GoxDo66mtohL/OFja1Aod3QZ4njOa3Mhs/P0do3Se+E=";
 
     installPhase = ''
       runHook preInstall

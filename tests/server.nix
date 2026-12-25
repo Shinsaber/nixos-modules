@@ -31,6 +31,7 @@
           domain."mondomaine.fr" = {
             files = { host = "192.168.1.20"; maxBodySize = "16G"; allowFrom = [ "10.8.0.0/24" ]; };
             idm   = { host = "192.168.1.30"; port = 8443; protocol = "https"; };
+            ntfy  = { host = "127.0.0.1"; port = 2586; };   # ntfy sur cette machine (vhost = false)
           };
           fail2ban = { enable = true; ignoreIP = [ "192.168.1.0/24" ]; maxRetry = 30; };
         };
@@ -69,6 +70,16 @@
           rommDataPath  = "/srv/romm";
           screenscraper = { enable = true; user = "moi"; };
         };
+        # Notifications : un lecteur (mot de passe), un service qui publie (jeton seul)
+        ntfy = {
+          enable   = true;
+          hostName = "ntfy.mondomaine.fr";
+          vhost    = false;
+          users = {
+            moi        = { topics.alertes = "read-only"; };
+            monitoring = { password = false; token = true; topics.alertes = "write-only"; };
+          };
+        };
       };
     };
   };
@@ -82,8 +93,25 @@
         "romm/db-password" "romm/screenscraper-password" "backup/s3-secret" "backup/nextcloud-password"
         "backup/kanidm-password" "backup/romm-password" "kanidm/admin-password" "oidc/nextcloud"
         "nextcloud/s3-secret" "onlyoffice/jwt-secret" "collectionnard/jwt-secret" "backup/collectionnard-password"
+        "ntfy/moi-password-hash" "ntfy/monitoring-token"
       ];
     in {
+      # ntfy derrière le proxy de la machine : accès refusé sans compte, secrets en credentials,
+      # configuration complète écrite au démarrage ; pas de vhost local (celui du sous-domaine sert,
+      # sans tampon pour les abonnements en flux continu)
+      ntfy              = let s = config.services.ntfy-sh; u = config.systemd.services.ntfy-sh.serviceConfig; in
+                          s.settings.auth-default-access == "deny-all" && s.settings.base-url == "https://ntfy.mondomaine.fr"
+                          && s.settings.listen-http == "127.0.0.1:2586" && s.settings.behind-proxy
+                          && u.ExecStart == "${s.package}/bin/ntfy serve -c /run/ntfy-sh/server.yml"
+                          && u.LoadCredential == [ "moi-password:${config.sops.secrets."ntfy/moi-password-hash".path}"
+                                                   "monitoring-token:${config.sops.secrets."ntfy/monitoring-token".path}" ]
+                          && vhosts."ntfy.mondomaine.fr".locations."/".proxyPass == "http://127.0.0.1:2586"
+                          && lib.hasInfix "proxy_buffering off;" vhosts."ntfy.mondomaine.fr".locations."/".extraConfig
+                          && !(config.sops.secrets ? "ntfy/monitoring-password-hash");
+      # Sur une autre machine que le proxy : vhost local sans tampon (abonnements en flux continu)
+      ntfyVhost         = let c = (extendModules { modules = [ { shincraft.server.ntfy = {
+                            vhost = lib.mkForce true; hostName = lib.mkForce "push.mondomaine.fr"; }; } ]; }).config; in
+                          lib.hasInfix "proxy_buffering off;" c.services.nginx.virtualHosts."push.mondomaine.fr".locations."/".extraConfig;
       firewallFerme     = ports == [ 80 443 8095 ];   # nginx et RomM (openFirewall par défaut) ; SSH filtré par réseau
       # Sans ageKeyFile, sops déchiffre toujours avec la clé SSH host
       sopsCleSsh        = config.sops.age.sshKeyPaths == [ "/etc/ssh/ssh_host_ed25519_key" ] && config.sops.age.keyFile == null;
@@ -207,6 +235,10 @@
                           lib.hasInfix "set_real_ip_from 192.168.1.10;" vh.extraConfig
                           && lib.hasInfix "proxy_pass http://127.0.0.1:8085;" vh.locations."/api/".extraConfig
                           && lib.hasInfix "client_max_body_size 20m;" vh.locations."= /api/v1/import".extraConfig
-                          && lib.hasInfix "Referrer-Policy no-referrer always;" vh.extraConfig;
+                          && lib.hasInfix "Referrer-Policy no-referrer always;" vh.extraConfig
+                          # Lectures publiques limitées par adresse IP (v0.9.0)
+                          && lib.hasInfix "zone=colec_public_reads:10m rate=10r/s;" config.services.nginx.appendHttpConfig
+                          && lib.hasInfix "limit_req zone=colec_public_reads burst=40 nodelay;"
+                               vh.locations."~ ^/api/v1/(public|share|legal|notices)(/|$)".extraConfig;
     };
 }

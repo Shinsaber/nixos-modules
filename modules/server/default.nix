@@ -10,5 +10,6 @@
     ./onlyoffice
     ./collectionnard
     ./monitoring
+    ./ntfy
   ];
 }
