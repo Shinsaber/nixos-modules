@@ -29,6 +29,13 @@ let
     InaccessiblePaths    = [ "-/run/nscd" ];
   };
 
+  # Plugins fournis par ce module, désignés par leur nom dans les options `plugins`
+  knownPlugins = lib.filterAttrs (_: lib.isDerivation) (pkgs.callPackage ./plugins.nix {});
+  pluginDir    = p: "${homeDir p}/.claude-code-ui/plugins";
+  pluginsOf    = p: map (x: if lib.isString x then knownPlugins.${x} else x) p.plugins;
+  # Monté en lecture seule à l'endroit où CloudCLI cherche les plugins (un lien symbolique y serait ignoré)
+  pluginMount  = p: pkg: "${pkg}:${pluginDir p}/${lib.getName pkg}";
+
   perProject = f: lib.mkMerge (map f projects);
   published  = lib.filter (p: p.hostName != null) projects;
 
@@ -117,6 +124,18 @@ with types;
       description = "Réseaux IPv4 que les projets ne peuvent pas joindre (compilations Nix de la machine comprises)";
     };
 
+    plugins = mkOption {
+      type        = listOf (either (enum (attrNames knownPlugins)) package);
+      default     = [];
+      example     = [ "terminal" "project-stats" "claude-usage" ];
+      description = ''
+        Plugins CloudCLI de tous les projets (sauf ceux qui fixent leur propre liste) : nom d'un plugin fourni
+        par le module (${concatStringsSep ", " (attrNames knownPlugins)}) ou paquet contenant le dossier d'un
+        plugin. Construits par Nix et montés en lecture seule : ni mise à jour ni désinstallation depuis
+        l'interface, qui peut seulement les désactiver.
+      '';
+    };
+
     projects = mkOption {
       default     = {};
       description = "Projets, par nom (aussi celui de l'utilisateur Unix)";
@@ -147,6 +166,13 @@ with types;
             default     = [];
             example     = literalExpression "[ pkgs.go pkgs.nodejs_22 ]";
             description = "Outils disponibles dans les sessions du projet";
+          };
+          plugins = mkOption {
+            type        = listOf (either (enum (attrNames knownPlugins)) package);
+            default     = cfg.plugins;
+            defaultText = literalExpression "config.shincraft.server.cloudcli.plugins";
+            example     = [ "terminal" ];
+            description = "Plugins CloudCLI du projet (voir `shincraft.server.cloudcli.plugins`)";
           };
           memoryMax = mkOption {
             type        = str;
@@ -196,7 +222,10 @@ with types;
       "d ${homeDir p} 0700 ${p.name} ${p.name} -"
       "d ${homeDir p}/projets 0700 ${p.name} ${p.name} -"
       "d ${tmpDir p} 0700 ${p.name} ${p.name} 10d"
-    ]) projects;
+      # Points de montage des plugins : sinon systemd les crée au démarrage du service, au nom de root
+      "d ${homeDir p}/.claude-code-ui 0700 ${p.name} ${p.name} -"
+      "d ${pluginDir p} 0700 ${p.name} ${p.name} -"
+    ] ++ map (pkg: "d ${pluginDir p}/${getName pkg} 0700 ${p.name} ${p.name} -") (pluginsOf p)) projects;
 
     # Instructions chargées par toutes les sessions Claude Code de la machine
     environment.etc."claude-code/CLAUDE.md".text = ''
@@ -326,6 +355,7 @@ with types;
           # /home, /root et /run/user masqués, sauf le dossier d'exécution du projet (socket Docker)
           ProtectHome           = "tmpfs";
           BindPaths             = (isolation p).BindPaths ++ [ "/run/user/${toString (uidOf p)}" ];
+          BindReadOnlyPaths     = (isolation p).BindReadOnlyPaths ++ map (pluginMount p) (pluginsOf p);
           PrivateDevices        = true;
           ProtectClock          = true;
           ProtectKernelModules  = true;

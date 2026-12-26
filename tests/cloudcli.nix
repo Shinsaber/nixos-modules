@@ -18,8 +18,10 @@
         networkPrefix   = "10.200";
         dns             = [ "192.168.1.53" ];
         blockedNetworks = [ "10.0.0.0/8" "192.168.0.0/16" ];
+        plugins         = [ "terminal" "project-stats" ];
         projects = {
-          site = { id = 1; hostName = "site.dev.mondomaine.fr"; packages = [ pkgs.hello ]; memoryMax = "4G"; cpuQuota = "200%"; };
+          site = { id = 1; hostName = "site.dev.mondomaine.fr"; packages = [ pkgs.hello ]; memoryMax = "4G"; cpuQuota = "200%";
+                   plugins = [ "claude-usage" ]; };
           infra.id = 2;
         };
       };
@@ -29,7 +31,9 @@
   checks = { config, lib, extendModules, ... }:
     let
       site   = config.systemd.services.cloudcli-site;
+      infra  = config.systemd.services.cloudcli-infra;
       table  = config.environment.etc."cloudcli/firewall.nft".text;
+      montes = s: lib.filter (lib.hasInfix "/.claude-code-ui/plugins/") s.serviceConfig.BindReadOnlyPaths;
       echoue = module: lib.any (a: !a.assertion) (extendModules { modules = [ module ]; }).config.assertions;
     in
     {
@@ -54,6 +58,13 @@
                           && lib.hasInfix "--dport 80 -s 192.168.1.10 -j nixos-fw-accept" config.networking.firewall.extraCommands;
       sansDhcpInterne      = lib.elem "cc-*" config.networking.dhcpcd.denyInterfaces;
       contexteAgent        = config.environment.etc ? "claude-code/CLAUDE.md";
+      # Liste commune, remplacée par celle du projet ; montage en lecture seule dans le dossier de CloudCLI
+      pluginsCommuns       = lib.length (montes infra) == 2
+                          && lib.any (lib.hasSuffix ":/srv/cloudcli/infra/home/.claude-code-ui/plugins/cloudcli-plugin-terminal") (montes infra);
+      pluginsDuProjet      = lib.length (montes site) == 1 && lib.hasInfix "cloudcli-plugin-claude-usage" (lib.head (montes site));
+      resolvConfGarde      = lib.any (lib.hasSuffix ":/etc/resolv.conf") site.serviceConfig.BindReadOnlyPaths;
+      pointsDeMontage      = lib.elem "d /srv/cloudcli/site/home/.claude-code-ui/plugins/cloudcli-plugin-claude-usage 0700 site site -"
+                               config.systemd.tmpfiles.rules;
       idEnDouble           = echoue { shincraft.server.cloudcli.projects.autre.id = 1; };
       dockerRootRefuse     = echoue { virtualisation.docker.enable = true; };
     };

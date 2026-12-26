@@ -4,6 +4,8 @@
 # Les binaires de Claude Code et de Codex livrés par npm (toutes plateformes) sont retirés du fichier de
 # verrouillage : `claude` vient de nixpkgs (CLAUDE_CLI_PATH), Codex n'est pas fourni.
 #
+# `node` est mis dans le PATH (en dernier) : CloudCLI lance les serveurs des plugins avec la commande `node`.
+#
 # Mise à jour : lire les avis de sécurité du projet, changer `version`, puis remplacer les deux hashes par
 # `lib.fakeHash` un par un et reprendre la valeur donnée par l'erreur de `nix build` (src, puis npmDepsHash).
 { lib, buildNpmPackage, fetchFromGitHub, nodejs_22, python3, jq, ripgrep, makeWrapper, claude-code, git, openssh, bash }:
@@ -58,7 +60,7 @@ buildNpmPackage rec {
       --add-flags $app/dist-server/server/modules/cli/cli.js \
       --set-default CLAUDE_CLI_PATH ${lib.getExe claude-code} \
       --set-default NODE_ENV production \
-      --suffix PATH : ${lib.makeBinPath [ claude-code git openssh bash ripgrep ]}
+      --suffix PATH : ${lib.makeBinPath [ claude-code git openssh bash ripgrep nodejs_22 ]}
     runHook postInstall
   '';
 
