@@ -11,5 +11,6 @@
     ./collectionnard
     ./monitoring
     ./ntfy
+    ./cloudcli
   ];
 }

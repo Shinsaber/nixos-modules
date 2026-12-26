@@ -236,6 +236,20 @@ config.shincraft.server
 │     ├──passwordHashFile = Empreinte bcrypt (défaut : sops ntfy/<nom>-password-hash)
 │     ├──token            = Jeton d'accès, pour un service
 │     └──tokenFile        = Jeton (défaut : sops ntfy/<nom>-token)
+├──cloudcli
+│  ├──enable          = CloudCLI (sessions Claude Code à distance), une instance isolée par projet : prototype
+│  ├──package         = Paquet de CloudCLI (défaut : ./modules/server/cloudcli/package.nix)
+│  ├──port            = Port dans l'espace réseau de chaque projet (défaut : 3001)
+│  ├──openFirewall    = Ouvrir le port 80 au reverse proxy
+│  ├──networkPrefix   = Réseaux internes, le projet <id> est en <préfixe>.<id>.2 (défaut : 10.100)
+│  ├──dns             = Serveurs DNS IPv4 des projets
+│  ├──blockedNetworks = Réseaux injoignables depuis les projets (défaut : réseaux privés)
+│  └──projects."<nom>" = Utilisateur Unix, localhost, Docker rootless et dossier propres au projet
+│     ├──id        = Numéro unique et définitif (UID 2000 + id)
+│     ├──hostName  = Domaine du projet (vhost nginx local, TLS sur le reverse proxy ; à réserver au VPN)
+│     ├──packages  = Outils disponibles dans les sessions
+│     ├──memoryMax = Mémoire maximale, Docker compris (défaut : 8G)
+│     └──cpuQuota  = Processeur maximal, Docker compris (défaut : 400%)
 └──monitoring
    ├──enable         = VictoriaMetrics + VictoriaLogs + Grafana, bases en local seulement (voir docs/monitoring.md)
    ├──hostName       = Domaine de Grafana (vhost nginx local, TLS sur le reverse proxy)

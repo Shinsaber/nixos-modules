@@ -16,6 +16,7 @@ let
     server      = import ./server.nix;
     backend     = import ./backend.nix;
     monitoring  = import ./monitoring.nix;
+    cloudcli    = import ./cloudcli.nix;
   };
 
   mkCheck = name: case:
