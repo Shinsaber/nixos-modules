@@ -66,11 +66,11 @@ let
 in
 mkTmuxPlugin {
   pluginName = "tmux-kubectx";
-  version = "unstable-2024-12-27";
+  version = "unstable-2026-06-30";
   src = fetchFromGitHub {
     owner = "tony-sol";
     repo = "tmux-kubectx";
-    rev = "f3b1d2e5963778ecc754518c6f55257c7785d3b2";
-    sha256 = "sha256-tkAiDnQ0TM5n3s57pPSBotS23qWOIg1XtHFA7Zywhfw=";
+    rev = "b1305022d8260995372c4a8dbfa8bf6ca48e496f";
+    sha256 = "sha256-2W4OJhhvw+7ZAe6wTBkFxVaHb9b2pHxpLIWXBialD9w=";
   };
 }

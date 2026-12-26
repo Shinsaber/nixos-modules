@@ -90,8 +90,18 @@ with types;
 
     package = mkOption {
       type        = package;
-      default     = pkgs.callPackage ./package.nix {};
+      default     = pkgs.callPackage ./package.nix { claude-code = cfg.claudeCodePackage; };
+      defaultText = literalExpression "pkgs.callPackage ./package.nix { claude-code = cfg.claudeCodePackage; }";
       description = "Paquet de CloudCLI";
+    };
+
+    claudeCodePackage = mkOption {
+      type        = package;
+      # Claude Code change chaque semaine et ne se met pas à jour seul sous Nix : unstable quand le module
+      # est importé avec `nixosModules.general` (qui fournit l'argument `unstable`), stable sinon
+      default     = (config._module.args.unstable or pkgs).claude-code;
+      defaultText = literalExpression "unstable.claude-code";
+      description = "Claude Code lancé par CloudCLI";
     };
 
     port = mkOption {

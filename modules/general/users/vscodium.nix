@@ -1,24 +1,4 @@
 {pkgs, ... }:
-let
-  # Claude Code 2.1.354 apporte Opus 5.6, nixos-unstable n'a encore que la 2.1.347 (version et
-  # empreintes reprises de nixpkgs master). La surcharge s'efface quand unstable a au moins cette version.
-  claudeCodeVersion = "2.1.354";
-  claudeCodeSources = {
-    x86_64-linux  = { arch = "linux-x64";   hash = "sha256-royc4+IMTHh2Elqo89dQpfTM7KpUHiIHFMVSKj+qDWQ="; };
-    aarch64-linux = { arch = "linux-arm64"; hash = "sha256-jAyl9te1T0G9bGfxWvHTZOvMlEhDGY+gQeBdLtEylBo="; };
-  };
-  claudeCodeUnstable = pkgs.vscode-extensions.anthropic.claude-code;
-  claudeCode =
-    if pkgs.lib.versionAtLeast claudeCodeUnstable.version claudeCodeVersion then claudeCodeUnstable
-    else claudeCodeUnstable.overrideAttrs {
-      version = claudeCodeVersion;
-      src     = pkgs.vscode-utils.fetchVsixFromVscodeMarketplace ({
-        name      = "claude-code";
-        publisher = "anthropic";
-        version   = claudeCodeVersion;
-      } // claudeCodeSources.${pkgs.stdenv.hostPlatform.system});
-    };
-in
 {
   enable = true;
   package = pkgs.vscode;
@@ -52,7 +32,7 @@ in
     #ms-toolsai.jupyter
     #johnpapa.vscode-peacock
 
-    claudeCode
+    anthropic.claude-code
 
     # All you need for Markdown (keyboard shortcuts, table of contents, auto preview and more).
     yzhang.markdown-all-in-one
@@ -70,7 +50,6 @@ in
     tim-koehler.helm-intellisense
 
     #vscodevim.vim
-    redhat.vscode-yaml
 
   ] ++ pkgs.vscode-utils.extensionsFromVscodeMarketplace [
       # Dendron is an open-source, local-first, markdown-based, note-taking tool.

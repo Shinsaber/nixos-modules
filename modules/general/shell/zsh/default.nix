@@ -13,7 +13,6 @@ with types;
     (mkIf cfg.enable {
       nixpkgs.overlays = [
         (self: super: {
-          zsh-forgit              = super.callPackage ./plugin/zsh-forgit.nix { };
           zsh-autopair            = super.callPackage ./plugin/zsh-autopair.nix { };
           zsh-auto-notify         = super.callPackage ./plugin/zsh-auto-notify.nix { };
           #zsh-fzf-history-search  = super.callPackage ./plugin/zsh-fzf-history-search.nix { };
@@ -28,6 +27,8 @@ with types;
         fzf
         libnotify
         difftastic
+        # Complétion de forgit (share/zsh/site-functions) ; le plugin est chargé par promptInit
+        zsh-forgit
       ];
       programs.zsh = {
         enable = true;
@@ -61,7 +62,6 @@ with types;
           plugins = [
             "git"
             "sudo"
-            "forgit"
             "autopair"
             "auto-notify"
             "you-should-use"
@@ -71,7 +71,6 @@ with types;
             "history-substring-search"
           ];
           customPkgs = with pkgs; [
-            zsh-forgit
             zsh-autopair
             zsh-auto-notify
             zsh-you-should-use
@@ -122,6 +121,8 @@ with types;
     (mkIf cfg.enable {
       programs.zsh.promptInit = ''
         source ${pkgs.zsh-fzf-tab}/share/fzf-tab/fzf-tab.plugin.zsh
+        # forgit de nixpkgs : installé hors de share/zsh/plugins, donc pas chargeable comme plugin oh-my-zsh
+        source ${pkgs.zsh-forgit}/share/zsh/zsh-forgit/forgit.plugin.zsh
       '';
     })
 

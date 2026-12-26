@@ -239,6 +239,7 @@ config.shincraft.server
 ├──cloudcli
 │  ├──enable          = CloudCLI (sessions Claude Code à distance), une instance isolée par projet : prototype
 │  ├──package         = Paquet de CloudCLI (défaut : ./modules/server/cloudcli/package.nix)
+│  ├──claudeCodePackage = Claude Code lancé par CloudCLI (défaut : unstable.claude-code)
 │  ├──port            = Port dans l'espace réseau de chaque projet (défaut : 3001)
 │  ├──openFirewall    = Ouvrir le port 80 au reverse proxy
 │  ├──networkPrefix   = Réseaux internes, le projet <id> est en <préfixe>.<id>.2 (défaut : 10.100)

@@ -58,6 +58,7 @@
                           && lib.hasInfix "--dport 80 -s 192.168.1.10 -j nixos-fw-accept" config.networking.firewall.extraCommands;
       sansDhcpInterne      = lib.elem "cc-*" config.networking.dhcpcd.denyInterfaces;
       contexteAgent        = config.environment.etc ? "claude-code/CLAUDE.md";
+      claudeUnstable       = config.shincraft.server.cloudcli.claudeCodePackage.version == (extendModules {})._module.args.unstable.claude-code.version;
       # Liste commune, remplacée par celle du projet ; montage en lecture seule dans le dossier de CloudCLI
       pluginsCommuns       = lib.length (montes infra) == 2
                           && lib.any (lib.hasSuffix ":/srv/cloudcli/infra/home/.claude-code-ui/plugins/cloudcli-plugin-terminal") (montes infra);

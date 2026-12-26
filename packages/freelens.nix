@@ -6,11 +6,11 @@
 
 let
   pname = "freelens";
-  version = "1.8.1";
+  version = "2.2.0";
 
   src = fetchurl {
     url = "https://github.com/freelensapp/freelens/releases/download/v${version}/Freelens-${version}-linux-amd64.AppImage";
-    sha256 = "sha256-Goe/eAmefL+4itHrGmQjBGVWalk559kGg/OgA1yKKdk=";
+    sha256 = "sha256-C7rz86/g7k9EmOcf93p2L4mvdmjTOjgoMO8DQydzcr4=";
   };
 
   appimageContents = appimageTools.extractType2 {

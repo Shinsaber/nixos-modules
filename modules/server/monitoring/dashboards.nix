@@ -34,8 +34,8 @@ let
     nginx = {
       when     = has "nginx";
       src      = pkgs.fetchurl {
-        name = "nginx-exporter-1.5.3.json";
-        url  = "https://raw.githubusercontent.com/nginx/nginx-prometheus-exporter/v1.5.3/grafana/dashboard.json";
+        name = "nginx-exporter-1.5.5.json";
+        url  = "https://raw.githubusercontent.com/nginx/nginx-prometheus-exporter/v1.5.5/grafana/dashboard.json";
         hash = "sha256-MguBjmf977MP9aPieLulHM1Vwp06YoWJYtVffsfSWCg=";
       };
     };

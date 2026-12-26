@@ -11,7 +11,7 @@ let
 
   # Go ≥ 1.27.5 (GO-2026-7037 à 7039, 7049, 7051, 7052 : net/http, mime/multipart, encoding/json, signalées par
   # govulncheck sur le binaire compilé en 1.27.4), comme le flake et l'image de Collectionnard v0.9.0. nixpkgs en est
-  # à 1.27.4 le 2026-12-20 : source officielle de go.dev, empreinte reprise du flake amont. La surcharge s'efface
+  # à 1.27.4 le 2026-12-26 : source officielle de go.dev, empreinte reprise du flake amont. La surcharge s'efface
   # d'elle-même quand nixpkgs fournit go_1_27 ≥ 1.27.5 (la retirer alors).
   go = if lib.versionAtLeast go_1_27.version "1.27.5" then go_1_27
        else go_1_27.overrideAttrs (old: rec {
