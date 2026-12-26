@@ -21,7 +21,7 @@
         plugins         = [ "terminal" "project-stats" ];
         projects = {
           site = { id = 1; hostName = "site.dev.mondomaine.fr"; packages = [ pkgs.hello ]; memoryMax = "4G"; cpuQuota = "200%";
-                   plugins = [ "claude-usage" ]; };
+                   plugins = [ "claude-usage" "scheduled-prompts" "claude-usage" ]; };
           infra.id = 2;
         };
       };
@@ -61,7 +61,7 @@
       # Liste commune, remplacée par celle du projet ; montage en lecture seule dans le dossier de CloudCLI
       pluginsCommuns       = lib.length (montes infra) == 2
                           && lib.any (lib.hasSuffix ":/srv/cloudcli/infra/home/.claude-code-ui/plugins/cloudcli-plugin-terminal") (montes infra);
-      pluginsDuProjet      = lib.length (montes site) == 1 && lib.hasInfix "cloudcli-plugin-claude-usage" (lib.head (montes site));
+      pluginsDuProjet      = lib.length (montes site) == 2 && lib.hasInfix "cloudcli-plugin-claude-usage" (lib.head (montes site));
       resolvConfGarde      = lib.any (lib.hasSuffix ":/etc/resolv.conf") site.serviceConfig.BindReadOnlyPaths;
       pointsDeMontage      = lib.elem "d /srv/cloudcli/site/home/.claude-code-ui/plugins/cloudcli-plugin-claude-usage 0700 site site -"
                                config.systemd.tmpfiles.rules;

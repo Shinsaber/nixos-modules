@@ -32,7 +32,8 @@ let
   # Plugins fournis par ce module, désignés par leur nom dans les options `plugins`
   knownPlugins = lib.filterAttrs (_: lib.isDerivation) (pkgs.callPackage ./plugins.nix {});
   pluginDir    = p: "${homeDir p}/.claude-code-ui/plugins";
-  pluginsOf    = p: map (x: if lib.isString x then knownPlugins.${x} else x) p.plugins;
+  # Sans doublons : la liste peut être définie à plusieurs endroits
+  pluginsOf    = p: lib.unique (map (x: if lib.isString x then knownPlugins.${x} else x) p.plugins);
   # Monté en lecture seule à l'endroit où CloudCLI cherche les plugins (un lien symbolique y serait ignoré)
   pluginMount  = p: pkg: "${pkg}:${pluginDir p}/${lib.getName pkg}";
 

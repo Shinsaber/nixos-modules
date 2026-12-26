@@ -11,7 +11,8 @@
 let
   # runtimeModules : modules npm chargés par le serveur du plugin ; le reste (bundler, code déjà intégré au
   # bundle) ne sert qu'à la compilation
-  plugin = { pname, version, owner, repo, rev, hash, npmDepsHash, description, runtimeModules ? [], extra ? {} }:
+  plugin = { pname, version, owner, repo, rev, hash, npmDepsHash, description, runtimeModules ? [],
+             license ? lib.licenses.mit, extra ? {} }:
     buildNpmPackage ({
       inherit pname version npmDepsHash;
       src = fetchFromGitHub { inherit owner repo rev hash; };
@@ -37,7 +38,7 @@ let
       meta = {
         inherit description;
         homepage  = "https://github.com/${owner}/${repo}";
-        license   = lib.licenses.mit;
+        inherit license;
         platforms = lib.platforms.linux;
       };
     } // extra);
@@ -85,5 +86,21 @@ in
     hash        = "sha256-xgjUVuderd6mJ/9Wc4cKDEpOc7GT3xynHieYEyY1p1M=";
     npmDepsHash = "sha256-s8M4k8bSWfWACYgTjpu39+T4ZPubwMlAATLnbYtswUU=";
     description = "Plugin CloudCLI : consommation de Claude Code";
+  };
+
+  # Onglet « Scheduled Prompt » : prompts lancés à heure fixe par une commande locale (`claude` par exemple),
+  # tant que CloudCLI tourne (plugin tiers)
+  scheduled-prompts = plugin {
+    pname       = "cloudcli-plugin-scheduled-prompts";
+    version     = "0.2.0-unstable-2026-04-28";
+    owner       = "grostim";
+    repo        = "cloudcli-cron";
+    rev         = "60c0c29c78836244e2b5f9fd03350f57d25005c3";
+    hash        = "sha256-sunTlbv01ZJ6vrnfWF8j3gjuqChl4I4zp+zRcM/Dzd4=";
+    npmDepsHash = "sha256-8tHb2OI/TIjqoh7Qv+xFXVpW2HAGnSUQvbS4BCGsGYs=";
+    description = "Plugin CloudCLI : prompts programmés";
+    runtimeModules = [ "luxon" ];
+    # Aucune licence publiée : à autoriser par `nixpkgs.config.allowUnfreePredicate`
+    license     = lib.licenses.unfree;
   };
 }

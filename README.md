@@ -244,7 +244,7 @@ config.shincraft.server
 │  ├──networkPrefix   = Réseaux internes, le projet <id> est en <préfixe>.<id>.2 (défaut : 10.100)
 │  ├──dns             = Serveurs DNS IPv4 des projets
 │  ├──blockedNetworks = Réseaux injoignables depuis les projets (défaut : réseaux privés)
-│  ├──plugins         = Plugins de tous les projets, construits par Nix : terminal, project-stats, claude-usage ou un paquet
+│  ├──plugins         = Plugins de tous les projets, construits par Nix : terminal, project-stats, claude-usage, scheduled-prompts (non libre) ou un paquet
 │  └──projects."<nom>" = Utilisateur Unix, localhost, Docker rootless et dossier propres au projet
 │     ├──id        = Numéro unique et définitif (UID 2000 + id)
 │     ├──hostName  = Domaine du projet (vhost nginx local, TLS sur le reverse proxy ; à réserver au VPN)
