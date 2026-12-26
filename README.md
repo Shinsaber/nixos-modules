@@ -249,6 +249,7 @@ config.shincraft.server
 │  └──projects."<nom>" = Utilisateur Unix, localhost, Docker rootless et dossier propres au projet
 │     ├──id        = Numéro unique et définitif (UID 2000 + id)
 │     ├──hostName  = Domaine du projet (vhost nginx local, TLS sur le reverse proxy ; à réserver au VPN)
+│     ├──appName   = Nom de l'application dans le manifeste du vhost, raccourci sur téléphone (défaut : nom du projet)
 │     ├──packages  = Outils disponibles dans les sessions
 │     ├──plugins   = Plugins du projet (défaut : la liste commune)
 │     ├──memoryMax = Mémoire maximale, Docker compris (défaut : 8G)

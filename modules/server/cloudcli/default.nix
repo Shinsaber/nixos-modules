@@ -40,6 +40,12 @@ let
   perProject = f: lib.mkMerge (map f projects);
   published  = lib.filter (p: p.hostName != null) projects;
 
+  # Manifeste PWA du paquet, renommé : nom du raccourci créé sur un téléphone (Android)
+  manifest = p: pkgs.runCommand "cloudcli-manifest-${p.name}.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
+    jq --arg nom ${lib.escapeShellArg p.appName} '.name = $nom | .short_name = $nom' \
+      ${cfg.package}/lib/cloudcli/dist/manifest.json > $out
+  '';
+
   blocked = lib.concatStringsSep ", " cfg.blockedNetworks;
 
   # Table propre au module, remplacée d'un bloc à chaque chargement : elle s'ajoute au pare-feu de la machine
@@ -172,6 +178,12 @@ with types;
               créer le compte dès le premier démarrage. `null` : pas de vhost.
             '';
           };
+          appName = mkOption {
+            type        = str;
+            default     = name;
+            example     = "Mon site";
+            description = "Nom de l'application dans le manifeste servi par le vhost (raccourci créé sur un téléphone)";
+          };
           packages = mkOption {
             type        = listOf package;
             default     = [];
@@ -267,6 +279,7 @@ with types;
           proxyWebsockets          = true;
           recommendedProxySettings = true;
         };
+        locations."= /manifest.json".alias = manifest p;
       }) published);
     };
 

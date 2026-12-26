@@ -20,7 +20,7 @@
         blockedNetworks = [ "10.0.0.0/8" "192.168.0.0/16" ];
         plugins         = [ "terminal" "project-stats" ];
         projects = {
-          site = { id = 1; hostName = "site.dev.mondomaine.fr"; packages = [ pkgs.hello ]; memoryMax = "4G"; cpuQuota = "200%";
+          site = { id = 1; hostName = "site.dev.mondomaine.fr"; appName = "Mon site"; packages = [ pkgs.hello ]; memoryMax = "4G"; cpuQuota = "200%";
                    plugins = [ "claude-usage" "scheduled-prompts" "claude-usage" ]; };
           infra.id = 2;
         };
@@ -53,6 +53,9 @@
       sortieNixSeulement   = lib.hasInfix "jump nix-build" table && !lib.hasInfix "meta skgid !=" table;
       portsFermes          = !lib.elem 3100 config.networking.firewall.allowedTCPPorts;
       vhost                = config.services.nginx.virtualHosts."site.dev.mondomaine.fr".locations."/".proxyPass == "http://10.200.1.2:3100";
+      manifesteRenomme     = lib.hasSuffix "-cloudcli-manifest-site.json"
+                               config.services.nginx.virtualHosts."site.dev.mondomaine.fr".locations."= /manifest.json".alias
+                          && config.shincraft.server.cloudcli.projects.infra.appName == "infra";
       sansVhostParDefaut   = !lib.any (lib.hasInfix "infra") (lib.attrNames config.services.nginx.virtualHosts);
       proxySeul            = lib.elem 80 config.networking.firewall.allowedTCPPorts
                           && lib.hasInfix "--dport 80 -s 192.168.1.10 -j nixos-fw-accept" config.networking.firewall.extraCommands;
