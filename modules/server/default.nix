@@ -8,6 +8,7 @@
     ./romm
     ./kanidm
     ./onlyoffice
+    ./eurooffice
     ./collectionnard
     ./monitoring
     ./ntfy

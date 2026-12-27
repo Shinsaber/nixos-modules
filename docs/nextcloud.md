@@ -189,6 +189,50 @@ Si Nextcloud refuse de joindre le Document Server parce qu'il résout vers une I
 (« Error when trying to connect »), ajouter
 `extraSettings.allow_local_remote_servers = true;`.
 
+## Édition de documents avec Euro-Office
+
+[Euro-Office](https://github.com/Euro-Office), fork d'ONLYOFFICE, s'utilise **à la place** de
+celui-ci. Le Document Server n'est pas dans nixpkgs : `shincraft.server.eurooffice` lance en
+conteneur Podman l'image « Nextcloud Office » publiée par Nextcloud, derrière un vhost nginx
+local (port 80). PostgreSQL, RabbitMQ et Redis sont dans l'image (~1,5 Go de RAM au repos,
+~4 Go de disque).
+
+```nix
+# VM Document Server
+shincraft.server.eurooffice = {
+  enable                = true;
+  hostName              = "office.mondomaine.fr";
+  openFirewall          = true;
+  allowLocalConnections = true;   # si cloud.mondomaine.fr résout vers une IP privée
+};
+
+# VM Nextcloud (peut être la même)
+shincraft.server.nextcloud.eurooffice = {
+  enable            = true;
+  documentServerUrl = "https://office.mondomaine.fr/";
+};
+```
+
+Secret sops : `eurooffice/jwt-secret`, **même valeur** sur les deux hosts (`openssl rand -hex 32`).
+Reverse proxy et flux réseau : comme pour ONLYOFFICE ci-dessus.
+
+- Le conteneur ne garde rien d'un démarrage à l'autre : les documents sont dans Nextcloud. À
+  l'arrêt, le service enregistre d'abord les documents ouverts (~30 s) ; au démarrage, compter
+  environ une minute avant que l'éditeur réponde.
+- Mise à jour : la version est fixée par l'option `image`.
+
+### Passer d'ONLYOFFICE à Euro-Office
+
+1. Ajouter `eurooffice/jwt-secret` au fichier sops (la valeur d'`onlyoffice/jwt-secret` convient).
+2. Faire fermer tous les documents ouverts.
+3. Remplacer `onlyoffice` par `eurooffice` dans `shincraft.server` et `shincraft.server.nextcloud`,
+   avec le même nom de domaine, puis déployer.
+4. Vérifier : `curl https://office.mondomaine.fr/healthcheck` (`true`), puis
+   `nextcloud-occ eurooffice:documentserver --check`.
+
+Les réglages d'ONLYOFFICE faits dans l'administration de Nextcloud ne sont pas repris. Retour
+arrière : remettre les options `onlyoffice` et déployer.
+
 ## Sauvegardes
 
 Avec le stockage S3, **la base de données est la seule carte du bucket** : sans elle, les

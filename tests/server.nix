@@ -59,6 +59,7 @@
           };
         };
         onlyoffice = { enable = true; hostName = "office.mondomaine.fr"; };
+        eurooffice = { enable = true; hostName = "euro.mondomaine.fr"; allowLocalConnections = true; };
         collectionnard = {
           enable         = true;
           hostName       = "colec.mondomaine.fr";
@@ -92,7 +93,7 @@
       secrets  = [
         "romm/db-password" "romm/screenscraper-password" "backup/s3-secret" "backup/nextcloud-password"
         "backup/kanidm-password" "backup/romm-password" "kanidm/admin-password" "oidc/nextcloud"
-        "nextcloud/s3-secret" "onlyoffice/jwt-secret" "collectionnard/jwt-secret" "backup/collectionnard-password"
+        "nextcloud/s3-secret" "onlyoffice/jwt-secret" "eurooffice/jwt-secret" "collectionnard/jwt-secret" "backup/collectionnard-password"
         "ntfy/moi-password-hash" "ntfy/monitoring-token"
       ];
     in {
@@ -216,6 +217,30 @@
                           && !lib.hasInfix "X-Forwarded-Proto $scheme;" config.services.nginx.virtualHosts."office.mondomaine.fr".extraConfig;
       onlyofficeAmqpV4  = lib.hasPrefix "amqp://guest:guest@127.0.0.1:" config.services.onlyoffice.rabbitmqUrl
                           && lib.hasPrefix "127.0.0.1:" config.services.rabbitmq.configItems."listeners.tcp.1";
+      # Euro-Office : conteneur joignable par nginx seulement, documents enregistrés avant l'arrêt
+      euroConteneur     = let c = config.virtualisation.oci-containers.containers.eurooffice; in
+                          c.ports == [ "127.0.0.1:8086:80" ] && c.environment.ALLOW_PRIVATE_IP_ADDRESS == "true"
+                          && !lib.hasSuffix ":latest" c.image
+                          && c.environmentFiles == [ config.sops.templates."eurooffice.env".path ]
+                          && lib.hasInfix "JWT_SECRET=${config.sops.placeholder."eurooffice/jwt-secret"}" config.sops.templates."eurooffice.env".content;
+      euroArret         = let s = config.systemd.services.podman-eurooffice; in
+                          builtins.match ".*prepare4shutdown.*podman stop.*" (lib.replaceStrings [ "\n" ] [ " " ] s.preStop) != null
+                          && s.serviceConfig.TimeoutStopSec > 90 && lib.elem "nginx.service" s.after;
+      euroScheme        = let l = vhosts."euro.mondomaine.fr".locations."/"; in
+                          lib.hasInfix "X-Forwarded-Proto $eurooffice_scheme;" l.extraConfig && !l.recommendedProxySettings;
+      # App Nextcloud : eurooffice remplace onlyoffice (URL et secret), les deux à la fois sont refusés
+      euroNextcloud     = let
+                            avec = only: (extendModules { modules = [ { shincraft.server.nextcloud = {
+                              onlyoffice.enable = lib.mkForce only;
+                              eurooffice = { enable = true; documentServerUrl = "https://euro.mondomaine.fr/"; };
+                            }; } ]; }).config;
+                            c     = avec false;
+                            refus = conf: lib.any (a: !a.assertion && lib.hasInfix "choisir onlyoffice ou eurooffice" a.message) conf.assertions;
+                          in c.services.nextcloud.extraApps ? eurooffice && !(c.services.nextcloud.extraApps ? onlyoffice)
+                             && c.services.nextcloud.settings.eurooffice.DocumentServerUrl == "https://euro.mondomaine.fr/"
+                             && builtins.fromJSON c.sops.templates."nextcloud-secrets.json".content
+                                == { eurooffice.jwt_secret = c.sops.placeholder."eurooffice/jwt-secret"; }
+                             && !refus c && refus (avec true);
       # Versions par défaut (une seule version majeure d'écart à chaque mise à jour)
       versionsDefaut    = lib.versions.majorMinor config.services.kanidm.package.version == "1.12"
                           && lib.versions.major config.services.nextcloud.package.version == "35";

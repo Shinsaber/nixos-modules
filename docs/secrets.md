@@ -47,6 +47,8 @@ au lieu de sops.
 |                         | `oidc/<client>`                  | pour chaque `oauth2.<client>`, sans `secretFile` |
 | `server.onlyoffice`     | `onlyoffice/jwt-secret`          | sans `jwtSecretFile` (même valeur côté Nextcloud) |
 | `server.nextcloud.onlyoffice` | `onlyoffice/jwt-secret`  | `onlyoffice.enable`                              |
+| `server.eurooffice`     | `eurooffice/jwt-secret`          | sans `environmentFile` (même valeur côté Nextcloud) |
+| `server.nextcloud.eurooffice` | `eurooffice/jwt-secret`  | `eurooffice.enable`                              |
 | `system.backup`         | `backup/s3-secret`               | `backup.enable`, s'il y a au moins un job       |
 |                         | `backup/<job>-password`          | pour chaque job (`nextcloud`, `kanidm`, `romm`, `collectionnard`, `monitoring`…) |
 | `users.<nom>`           | `users/<nom>-password`           | `user-config.sopsPassword` (hash `mkpasswd -m yescrypt`) |

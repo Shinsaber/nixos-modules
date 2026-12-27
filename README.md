@@ -176,6 +176,9 @@ config.shincraft.server
 │  ├──onlyoffice
 │  │  ├──enable            = Edit documents with ONLYOFFICE (sops onlyoffice/jwt-secret)
 │  │  └──documentServerUrl = Public URL of the Document Server
+│  ├──eurooffice           (instead of onlyoffice)
+│  │  ├──enable            = Edit documents with Euro-Office (sops eurooffice/jwt-secret)
+│  │  └──documentServerUrl = Public URL of the Document Server
 │  └──extraSettings  = Extra Nextcloud settings
 ├──kanidm
 │  ├──enable               = Install Kanidm identity provider (OIDC, TOTP, passkeys)
@@ -198,6 +201,14 @@ config.shincraft.server
 │  ├──hostName              = Public domain of the Document Server
 │  ├──openFirewall          = Open port 80 for the reverse proxy
 │  ├──jwtSecretFile         = JWT secret shared with Nextcloud (default: sops onlyoffice/jwt-secret)
+│  └──allowLocalConnections = Allow downloads from private IPs (internal DNS, VPN)
+├──eurooffice
+│  ├──enable                = Install Euro-Office Document Server (Podman container)
+│  ├──hostName              = Public domain of the Document Server
+│  ├──image                 = Container image, fixed version (default: Nextcloud Office build)
+│  ├──port                  = Local port, 127.0.0.1 only (default: 8086)
+│  ├──openFirewall          = Open port 80 for the reverse proxy
+│  ├──environmentFile       = File with JWT_SECRET=… (default: sops eurooffice/jwt-secret)
 │  └──allowLocalConnections = Allow downloads from private IPs (internal DNS, VPN)
 ├──romm
 │  ├──enable        = Install RomM (ROM Manager) with MariaDB (Podman containers)

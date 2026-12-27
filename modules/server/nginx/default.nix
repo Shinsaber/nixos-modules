@@ -60,7 +60,7 @@ with types;
       example     = [ "192.168.1.10" ];
       description = ''
         Reverse proxies (sur une autre machine) devant les services web de cette machine. Si la liste
-        n'est pas vide, le port 80 ouvert par les `openFirewall` (Nextcloud, ONLYOFFICE, Collectionnard…)
+        n'est pas vide, le port 80 ouvert par les `openFirewall` (Nextcloud, ONLYOFFICE, Euro-Office, Collectionnard…)
         n'accepte plus que ces adresses et les interfaces de confiance : le reste du réseau ne peut plus
         contourner le proxy (HTTP en clair, sans fail2ban). Pare-feu iptables uniquement.
       '';

@@ -197,6 +197,16 @@ with types;
       };
     };
 
+    eurooffice = {
+      enable = mkEnableOption "Édition de documents avec Euro-Office (app eurooffice, secret sops `eurooffice/jwt-secret`)";
+
+      documentServerUrl = mkOption {
+        type        = str;
+        example     = "https://office.example.com/";
+        description = "URL publique du Document Server (`shincraft.server.eurooffice`)";
+      };
+    };
+
     extraSettings = mkOption {
       type        = attrsOf anything;
       default     = {};
@@ -217,7 +227,8 @@ with types;
       # Apps entièrement gérées par Nix
       appstoreEnable  = false;
       extraApps       = genAttrs (cfg.apps ++ optional cfg.oidc.enable "user_oidc"
-                                   ++ optional cfg.onlyoffice.enable "onlyoffice")
+                                   ++ optional cfg.onlyoffice.enable "onlyoffice"
+                                   ++ optional cfg.eurooffice.enable "eurooffice")
                           (name: cfg.package.packages.apps.${name}) // cfg.extraApps;
       extraAppsEnable = true;
 
@@ -257,10 +268,12 @@ with types;
         token_auth_enforced = true;
       } // optionalAttrs cfg.onlyoffice.enable {
         onlyoffice.DocumentServerUrl = cfg.onlyoffice.documentServerUrl;
+      } // optionalAttrs cfg.eurooffice.enable {
+        eurooffice.DocumentServerUrl = cfg.eurooffice.documentServerUrl;
       } // cfg.extraSettings;
 
-      # Réglages secrets fusionnés dans config.php (secret JWT d'ONLYOFFICE)
-      secretFile = mkIf cfg.onlyoffice.enable config.sops.templates."nextcloud-secrets.json".path;
+      # Réglages secrets fusionnés dans config.php (secret JWT d'ONLYOFFICE ou d'Euro-Office)
+      secretFile = mkIf (cfg.onlyoffice.enable || cfg.eurooffice.enable) config.sops.templates."nextcloud-secrets.json".path;
 
       phpOptions = {
         "opcache.interned_strings_buffer" = "16";
@@ -310,12 +323,17 @@ with types;
       (mkIf cfg.onlyoffice.enable {
         "onlyoffice/jwt-secret" = {};
       })
+      (mkIf cfg.eurooffice.enable {
+        "eurooffice/jwt-secret" = {};
+      })
     ]);
 
-    sops.templates."nextcloud-secrets.json" = mkIf cfg.onlyoffice.enable {
-      content      = builtins.toJSON {
+    sops.templates."nextcloud-secrets.json" = mkIf (cfg.onlyoffice.enable || cfg.eurooffice.enable) {
+      content      = builtins.toJSON (optionalAttrs cfg.onlyoffice.enable {
         onlyoffice.jwt_secret = config.sops.placeholder."onlyoffice/jwt-secret";
-      };
+      } // optionalAttrs cfg.eurooffice.enable {
+        eurooffice.jwt_secret = config.sops.placeholder."eurooffice/jwt-secret";
+      });
       restartUnits = [ "phpfpm-nextcloud.service" ];
     };
 
@@ -335,6 +353,14 @@ with types;
       {
         assertion = cfg.onlyoffice.enable -> sops;
         message   = "shincraft.server.nextcloud.onlyoffice : le secret JWT passe par sops, activer shincraft.system.sops.";
+      }
+      {
+        assertion = cfg.eurooffice.enable -> sops;
+        message   = "shincraft.server.nextcloud.eurooffice : le secret JWT passe par sops, activer shincraft.system.sops.";
+      }
+      {
+        assertion = !(cfg.onlyoffice.enable && cfg.eurooffice.enable);
+        message   = "shincraft.server.nextcloud : choisir onlyoffice ou eurooffice, pas les deux (mêmes types de fichiers).";
       }
     ];
 
