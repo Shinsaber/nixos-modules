@@ -1,5 +1,3 @@
-export HISTSIZE=5000000
-
 #setopt HIST_EXPIRE_DUPS_FIRST    # Expire duplicate entries first when trimming history.
 setopt EXTENDED_HISTORY          # Write the history file in the ':start:elapsed;command' format.
 setopt HIST_IGNORE_DUPS          # Don't record an entry that was just recorded again.
@@ -30,16 +28,6 @@ _editor_fts=(cpp cxx cc c hh h inl asc txt TXT tex)
 for ft in $_editor_fts; do alias -s $ft=$EDITOR; done
 _media_fts=(ape avi flv m4a mkv mp4 mov mp3 mpeg mpg ogg ogm rm wav webm)
 for ft in $_media_fts; do alias -s $ft=mpv; done
-
-export AUTO_NOTIFY_ENABLE_SSH=2
-AUTO_NOTIFY_IGNORE+=(
-  "docker"
-  "ga"
-  "glo"
-  "k"
-  "kubectl"
-  "tmux"
-)
 
 export FZF_TMUX=1
 export FZF_COMPLETION_TRIGGER="**"

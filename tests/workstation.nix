@@ -69,7 +69,7 @@
     };
   };
 
-  checks = { config, pkgs, lib }:
+  checks = { config, pkgs, lib, extendModules }:
     let
       hm = config.home-manager.users.moi;
       # home-manager range chaque bloc de `programs.ssh.settings` dans un nœud de DAG (`data`)
@@ -90,6 +90,19 @@
                          && config.programs.zsh.shellAliases.kubectl == "kubecolor"
                          && lib.hasInfix "compdef kubecolor=kubectl"
                               (lib.last (lib.splitString "source $ZSH/oh-my-zsh.sh" config.environment.etc.zshrc.text));
+      # Barre et menu Kubernetes de tmux : présents avec un utilisateur kube, absents sinon
+      tmuxKube         = lib.all (s: lib.hasInfix s config.programs.tmux.extraConfig) [ "catppuccin_status_kube" "kubectx.tmux" "MouseDown3StatusRight" ];
+      tmuxSansKube     = let
+                           c = (extendModules { modules = [ {
+                             shincraft.users.moi.home-config.kube.enable = lib.mkForce false;
+                           } ]; }).config.programs.tmux.extraConfig;
+                         in lib.hasInfix "catppuccin_status_battery" c && !lib.any (s: lib.hasInfix s c) [ "kube" "Kube" ];
+      # Chargé avant zshrc.sh, dont la dernière ligne remplace le shell par tmux
+      autoNotify       = lib.hasInfix "auto-notify.zsh" (lib.head (lib.splitString "-zshrc.sh" config.environment.etc.zshrc.text));
+      sshNomFenetre    = lib.hasInfix "ssh-window-name.zsh" config.environment.etc.zshrc.text
+                         && lib.hasInfix "@ssh_host" config.programs.tmux.extraConfig;
+      # Taille du fichier d'historique, et pas seulement de l'historique en mémoire
+      historiqueZsh    = lib.hasInfix "SAVEHIST=5000000" config.environment.etc.zshrc.text;
       dockerRootless   = config.virtualisation.docker.rootless.enable;
       libvirtAvecGui   = config.virtualisation.libvirtd.enable && config.programs.virt-manager.enable;
       motDePasseSops   = config.users.users.moi.hashedPasswordFile == config.sops.secrets."users/moi-password".path

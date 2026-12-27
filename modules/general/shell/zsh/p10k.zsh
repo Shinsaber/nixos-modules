@@ -854,19 +854,26 @@
   # typeset -g POWERLEVEL9K_TASKWARRIOR_VISUAL_IDENTIFIER_EXPANSION='⭐'
 
   ##################################[ context: user@hostname ]##################################
-  # Context color when running with privileges.
-  typeset -g POWERLEVEL9K_CONTEXT_ROOT_FOREGROUND=178
-  # Context color in SSH without privileges.
-  typeset -g POWERLEVEL9K_CONTEXT_{REMOTE,REMOTE_SUDO}_FOREGROUND=180
-  # Default context color (no privileges, no SSH).
+  # Deux signaux indépendants, visibles ensemble pour un root connecté en SSH :
+  #   - root : tout le segment sur fond rouge ;
+  #   - SSH  : icône et nom de la machine en bleu clair.
   typeset -g POWERLEVEL9K_CONTEXT_FOREGROUND=180
-
-  # Context format when running with privileges: bold user@hostname.
-  typeset -g POWERLEVEL9K_CONTEXT_ROOT_TEMPLATE='%B%n@%m'
-  # Context format when in SSH without privileges: user@hostname.
-  typeset -g POWERLEVEL9K_CONTEXT_{REMOTE,REMOTE_SUDO}_TEMPLATE='%n@%m'
-  # Default context format (no privileges, no SSH): user@hostname.
   typeset -g POWERLEVEL9K_CONTEXT_TEMPLATE='%n@%m'
+
+  # SSH sans privilèges.
+  typeset -g POWERLEVEL9K_CONTEXT_{REMOTE,REMOTE_SUDO}_FOREGROUND=180
+  typeset -g POWERLEVEL9K_CONTEXT_{REMOTE,REMOTE_SUDO}_TEMPLATE='%n@%117F%m'
+  typeset -g POWERLEVEL9K_CONTEXT_{REMOTE,REMOTE_SUDO}_VISUAL_IDENTIFIER_COLOR=117
+  typeset -g POWERLEVEL9K_CONTEXT_{REMOTE,REMOTE_SUDO}_VISUAL_IDENTIFIER_EXPANSION=$'\uF489'
+
+  # Root. powerlevel10k n'a qu'un état ROOT, en local comme en SSH : la distinction se fait
+  # à l'affichage, d'après P9K_SSH.
+  typeset -g POWERLEVEL9K_CONTEXT_ROOT_FOREGROUND=255
+  typeset -g POWERLEVEL9K_CONTEXT_ROOT_BACKGROUND=124
+  typeset -g POWERLEVEL9K_CONTEXT_ROOT_TEMPLATE='%B%n@%m'
+  typeset -g POWERLEVEL9K_CONTEXT_ROOT_CONTENT_EXPANSION='%B%n@${${(M)P9K_SSH:#1}:+%117F}%m'
+  typeset -g POWERLEVEL9K_CONTEXT_ROOT_VISUAL_IDENTIFIER_COLOR=117
+  typeset -g POWERLEVEL9K_CONTEXT_ROOT_VISUAL_IDENTIFIER_EXPANSION=$'${${(M)P9K_SSH:#1}:+\uF489}'
 
   # Don't show context unless running with privileges or in SSH.
   # Tip: Remove the next line to always show context.

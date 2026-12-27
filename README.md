@@ -84,7 +84,7 @@ config.shincraft
 ├──shell
 │  ├──vim.enable    = Activate Vim advanced config (EDITOR=vim)
 │  ├──nixvim.enable = Activate NeoVim advanced config (nixvim ; EDITOR=nvim, alias vim=nvim)
-│  ├──tmux.enable   = Activate tmux advanced config (catppuccin, menu, kubectx, météo)
+│  ├──tmux.enable   = Activate tmux advanced config (catppuccin, menu, météo ; contexte Kubernetes si un utilisateur a kube.enable)
 │  ├──weatherCity   = Ville de la météo tmux et variable CITY de zsh (défaut : détection automatique)
 │  └──zsh
 │     ├──enable  = Activate ZSH as default shell
@@ -516,8 +516,9 @@ voir [docs/kanidm.md](docs/kanidm.md). Secrets : [docs/secrets.md](docs/secrets.
 
 - **powerlevel10k** : Thème moderne avec prompt rapide (instant prompt en option)
 - **forgit** : Interface fzf pour git
-- **auto-notify** : Notifications pour commandes longues (notify-send en local, séquences
-  OSC 99/777 ou cloche à travers SSH et tmux)
+- **auto-notify** : Notification à la fin des commandes de plus de 10 s (notify-send en local ; à travers
+  SSH et tmux, séquences OSC 777 ou 99 affichées par le terminal du poste client). Variables : en-tête de
+  [auto-notify.zsh](modules/general/shell/zsh/plugin/auto-notify.zsh)
 - **autopair** : Auto-fermeture des guillemets/parenthèses
 - **you-should-use** : Suggestions d'alias
 - **fzf-tab** : Complétion via fzf

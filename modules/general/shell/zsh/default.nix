@@ -14,7 +14,6 @@ with types;
       nixpkgs.overlays = [
         (self: super: {
           zsh-autopair            = super.callPackage ./plugin/zsh-autopair.nix { };
-          zsh-auto-notify         = super.callPackage ./plugin/zsh-auto-notify.nix { };
           #zsh-fzf-history-search  = super.callPackage ./plugin/zsh-fzf-history-search.nix { };
         })
       ];
@@ -34,6 +33,8 @@ with types;
         enable = true;
         autosuggestions.enable = true;
         enableCompletion = true;
+        # HISTSIZE et SAVEHIST : avec le seul HISTSIZE, le fichier serait tronqué
+        histSize = mkDefault 5000000;
         syntaxHighlighting.enable = true;
         promptInit = ''
           ${pkgs.any-nix-shell}/bin/any-nix-shell zsh | source /dev/stdin
@@ -63,7 +64,6 @@ with types;
             "git"
             "sudo"
             "autopair"
-            "auto-notify"
             "you-should-use"
             "colored-man-pages"
             "command-not-found"
@@ -72,7 +72,6 @@ with types;
           ];
           customPkgs = with pkgs; [
             zsh-autopair
-            zsh-auto-notify
             zsh-you-should-use
           ];
         };
@@ -80,6 +79,8 @@ with types;
       environment.etc.zshrc.text = ''
         ${optionalString (config.shincraft.shell.weatherCity != null)
           "export CITY=${escapeShellArg config.shincraft.shell.weatherCity}"}
+        # Avant zshrc.sh, qui se termine par `exec tmux`
+        source ${./plugin/auto-notify.zsh}
         source ${./zshrc.sh}
         source ${./fzf.sh}
       '';

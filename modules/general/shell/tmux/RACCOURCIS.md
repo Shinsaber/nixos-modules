@@ -85,6 +85,8 @@ tmux kill-session -t nom  # Tuer une session
 | `Leader + M` | Renommage manuel        | Désactive le renommage auto et renomme        |
 | `Leader + X` | Tuer fenêtre            | Ferme la fenêtre courante (avec confirmation) |
 
+Pendant un `ssh`, la fenêtre prend le nom de la machine distante (tel que tapé), sauf si elle a été renommée.
+
 ### Navigation
 
 | Raccourci      | Action             | Description                             |
