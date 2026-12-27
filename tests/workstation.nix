@@ -103,6 +103,10 @@
                          && lib.hasInfix "@ssh_host" config.programs.tmux.extraConfig;
       # Taille du fichier d'historique, et pas seulement de l'historique en mémoire
       historiqueZsh    = lib.hasInfix "SAVEHIST=5000000" config.environment.etc.zshrc.text;
+      # Intégration fournie par fzf, après la liste de machines qui remplace la sienne
+      fzfIntegration   = let z = lib.splitString "-fzf.sh" config.environment.etc.zshrc.text; in
+                         lib.length z == 2
+                         && lib.all (f: lib.hasInfix "/share/fzf/${f}.zsh" (lib.last z)) [ "key-bindings" "completion" ];
       dockerRootless   = config.virtualisation.docker.rootless.enable;
       libvirtAvecGui   = config.virtualisation.libvirtd.enable && config.programs.virt-manager.enable;
       motDePasseSops   = config.users.users.moi.hashedPasswordFile == config.sops.secrets."users/moi-password".path

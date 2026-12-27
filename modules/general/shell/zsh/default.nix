@@ -83,6 +83,8 @@ with types;
         source ${./plugin/auto-notify.zsh}
         source ${./zshrc.sh}
         source ${./fzf.sh}
+        source ${pkgs.fzf}/share/fzf/key-bindings.zsh
+        source ${pkgs.fzf}/share/fzf/completion.zsh
       '';
 
       # Set as user shell.
