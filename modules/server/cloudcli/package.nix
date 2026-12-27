@@ -12,17 +12,17 @@
 
 buildNpmPackage rec {
   pname   = "cloudcli";
-  version = "1.37.14";
+  version = "1.37.15";
 
   src = fetchFromGitHub {
     owner = "siteboon";
     repo  = "claudecodeui";
     rev   = "v${version}";
-    hash  = "sha256-6hjhgX/j2PqaY5KDiJib4/NkGrNT060WD8gytbRceAE=";
+    hash  = "sha256-9D0NyDW3ba6PERfU+umOi9SN7p08g84WL+RTercWzeA=";
   };
 
   nodejs      = nodejs_22;
-  npmDepsHash = "sha256-o8rwK+BgMAF5FacZKvuMdrrYvZjonu2ILqDh2/mWvzg=";
+  npmDepsHash = "sha256-rEGFrZEQugyKxUanO2C79VUtm+R594Ku17j/GklDhKI=";
 
   # Appliqué aussi au téléchargement des dépendances (fetchNpmDeps)
   postPatch = ''
