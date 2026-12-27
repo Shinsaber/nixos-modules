@@ -1,6 +1,8 @@
 { config, lib, pkgs, ... }:
 
-let cfg = config.shincraft.gui;
+let
+  cfg  = config.shincraft.gui;
+  list = import ./package-list.nix pkgs;
 in
 with lib;
 with types;
@@ -8,30 +10,7 @@ with types;
   config = mkMerge [
     (mkIf cfg.enable
       {
-        environment.systemPackages = with pkgs; [
-          thunderbird
-          onlyoffice-desktopeditors
-          calibre
-          pinta
-          imagemagick
-          #pdfsam-basic
-          #pdfslicer
-          keepassxc
-          #alacritty
-
-          clementine
-          vlc
-          mpv
-          #mplayer
-          smplayer
-          yt-dlp
-
-          wine
-          #anydesk
-          #barrier
-          ntfs3g
-          nextcloud-client
-        ];
+        environment.systemPackages = list.base;
         programs.xwayland.enable = true;
         programs.firefox.enable = true;
       }
@@ -39,31 +18,20 @@ with types;
 
     (mkIf cfg.pkgs.android.enable
       {
-        environment.systemPackages = with pkgs; [
-          better-adb-sync
-        ];
+        environment.systemPackages = list.android;
         virtualisation.waydroid.enable = true;
       }
     )
     (mkIf cfg.pkgs.game.enable
       {
         programs.steam.enable = true;
-        environment.systemPackages = with pkgs; [
-          wesnoth
-          appimage-run
-          discord
-        ];
+        environment.systemPackages = list.game;
       }
     )
 
     (mkIf cfg.pkgs.art.enable
       {
-        environment.systemPackages = with pkgs; [
-          krita
-          gimp
-          darktable
-          inkscape
-        ];
+        environment.systemPackages = list.art;
         # Pilote des tablettes XP-Pen : version 3 pour les anciens modèles (G430), xppen_4 sinon
         programs.xppen = {
           enable  = true;
@@ -74,37 +42,19 @@ with types;
 
     (mkIf cfg.pkgs."3d".enable
       {
-        environment.systemPackages = with pkgs; [
-          #cura
-          freecad
-        ];
+        environment.systemPackages = list."3d";
       }
     )
 
     (mkIf cfg.pkgs.audio.enable
       {
-        environment.systemPackages = with pkgs; [
-          audacity
-          picard
-        ];
+        environment.systemPackages = list.audio;
       }
     )
 
     (mkIf cfg.pkgs.video.enable
       {
-        environment.systemPackages = with pkgs; [
-          mkvtoolnix
-          mkvtoolnix-cli
-          makemkv
-          obs-studio
-          #openshot-qt
-          #olive-editor
-          shotcut
-          aegisub
-          kodi
-          ffmpeg
-          davinci-resolve
-        ];
+        environment.systemPackages = list.video;
       }
     )
  ];

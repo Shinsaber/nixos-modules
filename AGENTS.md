@@ -4,7 +4,7 @@ Instructions pour les assistants IA (Claude Code, Copilot, Codex…) qui travail
 
 ## Le projet
 
-Flake Nix qui expose des **modules NixOS réutilisables** sous l'espace d'options `shincraft.*`.
+Flake Nix qui expose des **modules NixOS réutilisables** (et un module home-manager) sous l'espace d'options `shincraft.*`.
 Il ne contient **aucune machine** : les hosts sont définis dans un dépôt de configuration
 **privé** séparé, qui consomme ce flake.
 
@@ -23,8 +23,9 @@ Sorties du flake ([flake.nix](flake.nix)) :
 |----------------------------|-------------------------------------------------------------------------|
 | `nixosModules.general`     | `./packages` (overlay) + `./modules/general` + home-manager, disko, sops-nix |
 | `nixosModules.server`      | `./packages` (overlay) + `./modules/server` (toujours combiné à `general`) |
+| `homeModules.general`      | `./modules/home` : home-manager seul, pour une machine sans NixOS (docs/home-manager.md) |
 | `packages.x86_64-linux.nixvim` | Neovim configuré via nixvim (`./packages/nvim`)                     |
-| `nixos`, `unstable`        | Les nixpkgs réexportés ; les hosts appellent `shinsaber.nixos.lib.nixosSystem` |
+| `nixos`, `unstable`, `home-manager` | Les nixpkgs et home-manager réexportés ; les hosts appellent `shinsaber.nixos.lib.nixosSystem` |
 
 Versions : NixOS **26.11** (`nixos`), home-manager `release-26.11`, nixvim `nixos-26.11`,
 et `nixos-unstable` disponible dans les modules via l'argument `unstable`.
@@ -35,7 +36,9 @@ et `nixos-unstable` disponible dans les modules via l'argument `unstable`.
 modules/
   general/
     default.nix        # ⚠ déclare la plupart des options shincraft.* (gui, system, shell, tools, users)
+    options/           # options communes à NixOS et à modules/home (home-config, shell, gui.pkgs)
     gui/ system/ shell/ tools/ users/   # implémentations (config = mkIf …)
+  home/                # module home-manager sans NixOS : branche le contenu partagé de general
   server/
     <service>/default.nix   # chaque service déclare SES options + sa config
 packages/
@@ -71,7 +74,15 @@ Ils ne sont **pas** disponibles dans les modules `server` s'ils sont importés s
 
 `modules/general/users` génère à la fois `users.users.<nom>` et `home-manager.users.<nom>`
 à partir du sous-module `userModule` (options `user-config.*` et `home-config.*`).
-Les réglages par utilisateur passent par home-manager (`useGlobalPkgs = true`).
+Les réglages par utilisateur passent par home-manager (`useGlobalPkgs = true`), dans
+`modules/general/users/home.nix`.
+
+### Partage avec `modules/home` (machines sans NixOS)
+
+Le contenu commun est dans des fichiers sans option NixOS, importés des deux côtés :
+`users/home.nix`, `shell/zsh/common.nix`, `shell/tmux/extra-config.nix`, `shell/vim/package.nix` et
+les `package-list.nix`. Modifier ces fichiers, pas une seule des deux branches. `users/home.nix` ne
+doit jamais lire la configuration NixOS (`osConfig`). Cas de test : `tests/home.nix`.
 
 ## Conventions de code
 
@@ -152,7 +163,7 @@ nix eval --no-write-lock-file \
 
 À connaître pour ne pas être surpris ; ne pas corriger sans demande :
 - `home-config.ssh.listAlias` accepte l'ancien format `matchBlocks` grâce à une conversion
-  dans [modules/general/users/default.nix](modules/general/users/default.nix)
+  dans [modules/general/users/home.nix](modules/general/users/home.nix)
   (`sshAliasToSettings`) pour rester compatible avec les configurations existantes.
 - `modules/general/system/splash/` ajoute le paquet `splash-boot` à l'overlay ; il est branché par le
   host (`boot.plymouth.themePackages`), pas par le module.

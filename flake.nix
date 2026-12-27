@@ -31,10 +31,19 @@
         extraSpecialArgs = self;
       };
       mkUnstable = system: import nix-unstable { inherit system; config.allowUnfree = true; };
+
+      # Arguments de module calculés pour l'architecture du host, pas celle du poste
+      moduleArgs = { pkgs, ... }:
+        let system = pkgs.stdenv.hostPlatform.system;
+        in {
+          _module.args.packages = { nixvim = mkNixvim system; };
+          _module.args.unstable = mkUnstable system;
+        };
     in
     {
-      nixos    = nixos;
-      unstable = nix-unstable;
+      nixos        = nixos;
+      unstable     = nix-unstable;
+      home-manager = home-manager;
       packages = forAllSystems (system: { nixvim = mkNixvim system; });
       checks   = forAllSystems (system: import ./tests { inherit self nixos system; });
       nixosModules = {
@@ -45,13 +54,7 @@
             home-manager.nixosModules.home-manager
             disko.nixosModules.disko
             sops-nix.nixosModules.sops
-            # Arguments de module calculés pour l'architecture du host, pas celle du poste
-            ({ pkgs, ... }:
-              let system = pkgs.stdenv.hostPlatform.system;
-              in {
-                _module.args.packages = { nixvim = mkNixvim system; };
-                _module.args.unstable = mkUnstable system;
-              })
+            moduleArgs
           ];
         };
         server = {
@@ -60,6 +63,13 @@
             ./modules/server
           ];
         };
+      };
+      # Machine sans NixOS (Ubuntu…) : home-manager seul, voir docs/home-manager.md
+      homeModules.general = {
+        imports = [
+          ./modules/home
+          moduleArgs
+        ];
       };
     };
 }

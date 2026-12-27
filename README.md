@@ -3,7 +3,8 @@
 Flake de modules NixOS réutilisables pour mes postes de travail et mes serveurs, exposés sous
 l'espace d'options `shincraft.*`. Il ne contient aucune machine : les hosts vivent dans un dépôt
 séparé qui importe `nixosModules.general` (postes et serveurs) et, pour les serveurs,
-`nixosModules.server` en plus. Versions : NixOS 26.11, home-manager 26.11, nixvim 26.11.
+`nixosModules.server` en plus. Pour une machine sans NixOS (Ubuntu…), `homeModules.general` reprend
+les options utilisateur avec home-manager seul : voir [docs/home-manager.md](docs/home-manager.md). Versions : NixOS 26.11, home-manager 26.11, nixvim 26.11.
 
 ## Les options de config
 

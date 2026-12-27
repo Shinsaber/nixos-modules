@@ -42,5 +42,25 @@ let
       pkgs.runCommand "shincraft-test-${name}" { passthru.nixosConfiguration = sys; } ''
         echo "${drvPath}" > $out
       '';
+
+  # Module home-manager seul (machine sans NixOS)
+  mkHomeCheck = name: case:
+    let
+      home    = self.home-manager.lib.homeManagerConfiguration {
+        inherit pkgs;
+        modules = [ self.homeModules.general case.module ];
+      };
+      results = case.checks { inherit (home) config pkgs; inherit lib; };
+      failed  = lib.filter (n: !results.${n}) (lib.attrNames results);
+      drvPath = builtins.unsafeDiscardStringContext home.activationPackage.drvPath;
+    in
+    if failed != [] then
+      throw "tests/${name}.nix : vérifications en échec : ${lib.concatStringsSep ", " failed}"
+    else
+      pkgs.runCommand "shincraft-test-${name}" { passthru.homeConfiguration = home; } ''
+        echo "${drvPath}" > $out
+      '';
 in
-lib.mapAttrs mkCheck cases
+lib.mapAttrs mkCheck cases // {
+  home = mkHomeCheck "home" (import ./home.nix);
+}

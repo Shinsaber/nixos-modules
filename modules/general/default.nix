@@ -6,50 +6,7 @@ let
   userModule = { name, config, ... }:
   {
     options = {
-      home-config = {
-        packages = mkOption {
-          default = [];
-          type    = listOf package;
-        };
-        git = {
-          enable    = mkOption {
-            default = false;
-            type    = bool;
-          };
-          user = {
-            name  = mkOption {
-              default = "";
-              type    = str;
-            };
-            email = mkOption {
-              default = "";
-              type    = str;
-            };
-          };
-        };
-        vscode.enable   = mkEnableOption "Enable VS Code (pkgs.vscode from nixpkgs unstable) with its extensions";
-        chromium.enable = mkEnableOption "Enable Chromium Browser";
-        kube.enable     = mkEnableOption "Install tools for managing kube cluster";
-        nodejs.enable   = mkEnableOption "Install yarn";
-        java.enable     = mkEnableOption "Install Java tool";
-        database.enable = mkEnableOption "Install tools for database work";
-        ssh = {
-          enable    = mkOption {
-            default = false;
-            type    = bool;
-          };
-          listAlias = mkOption {
-            default     = {};
-            type        = attrs;
-            example     = { "mon-serveur" = { HostName = "192.168.1.10"; User = "root"; }; };
-            description = ''
-              Alias SSH, écrits dans `programs.ssh.settings` de home-manager.
-              Accepte les directives OpenSSH (`HostName`, `User`, `LocalForward`…) ou
-              l'ancien format `matchBlocks` (`hostname`, `user`, `localForwards`…), converti automatiquement.
-            '';
-          };
-        };
-      };
+      home-config = import ./options/home-config.nix { inherit lib; };
       user-config = {
         uid = mkOption {
           default     = 1000;
@@ -136,14 +93,7 @@ in
           enable     = mkEnableOption "Enable Plasma wayland gui";
           kdeconnect = mkEnableOption "Enable KDE connect <3";
         };
-        pkgs = {
-          game.enable    = mkEnableOption "Enable gui game package";
-          art.enable     = mkEnableOption "Enable gui art package";
-          "3d".enable    = mkEnableOption "Enable gui 3D package";
-          audio.enable   = mkEnableOption "Enable gui audio package";
-          video.enable   = mkEnableOption "Enable gui vidéo package";
-          android.enable = mkEnableOption "Enable android package";
-        };
+        pkgs = import ./options/gui-pkgs.nix { inherit lib; };
       };
       system = {
         kanata        = {
@@ -352,24 +302,7 @@ in
           };
         };
       };
-      shell = {
-        vim.enable    = mkEnableOption "Activate Vim advanced config";
-        nixvim.enable = mkEnableOption "Activate NeoVim advanced config";
-        tmux.enable   = mkEnableOption "Activate tmux advanced config";
-        weatherCity   = mkOption {
-          type        = nullOr str;
-          default     = null;
-          example     = "Paris";
-          description = "Ville de la météo (barre tmux, variable `CITY` dans zsh). `null` : détection automatique par tmux-weather.";
-        };
-        zsh = {
-          enable = mkEnableOption "Activate ZSH as default shell";
-          powerlevel10k = {
-            enable = mkEnableOption "Setup powerlevel10k for ZSH";
-            setupInstantPrompt = mkEnableOption "Setup instant prompt, might crash zsh";
-          };
-        };
-      };
+      shell = import ./options/shell.nix { inherit lib; };
       tools = {
         hack.enable  = mkEnableOption "Activate hacking tools set";
         ia.llama     = mkEnableOption "Activate IA llama tools set";
