@@ -521,10 +521,13 @@ voir [docs/kanidm.md](docs/kanidm.md). Secrets : [docs/secrets.md](docs/secrets.
   [auto-notify.zsh](modules/general/shell/zsh/plugin/auto-notify.zsh)
 - **autopair** : Auto-fermeture des guillemets/parenthèses
 - **you-should-use** : Suggestions d'alias
-- **fzf-tab** : Complétion via fzf
+- **fzf-tab** : Complétion via fzf, avec aperçu (dossiers, fichiers, services systemd, processus, git)
+- **jq-repl** (`Alt+J`) : Construit une expression jq avec résultat en direct, à partir de la commande tapée
+  (qui est exécutée)
+- **directory-history** (`Ctrl+G`) : Bascule entre l'historique global et celui du dossier courant
 - **any-nix-shell** : Prompt conservé dans `nix shell`
 - Plugins oh-my-zsh : git, sudo, colored-man-pages,
-  history-substring-search, zsh-interactive-cd, command-not-found ; helm et kubectl (avec les
+  history-substring-search, zsh-interactive-cd, command-not-found ; helm, kubectl et terraform (avec les
   alias `kctx`, `kns`, `kubectl` → kubecolor) si un utilisateur a `home-config.kube.enable`,
   docker si Docker est activé
 

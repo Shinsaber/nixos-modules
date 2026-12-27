@@ -86,7 +86,7 @@
       meteoDansTmux    = lib.hasInfix ''@tmux-weather-location "Testville"'' config.programs.tmux.extraConfig;
       fzfTabCharge     = lib.hasInfix "fzf-tab" config.programs.zsh.promptInit;
       # kube (utilisateur moi) et docker : plugins, alias, et compdef après le chargement d'oh-my-zsh
-      zshKubeDocker    = lib.all (p: lib.elem p config.programs.zsh.ohMyZsh.plugins) [ "helm" "kubectl" "docker" ]
+      zshKubeDocker    = lib.all (p: lib.elem p config.programs.zsh.ohMyZsh.plugins) [ "helm" "kubectl" "terraform" "docker" ]
                          && config.programs.zsh.shellAliases.kubectl == "kubecolor"
                          && lib.hasInfix "compdef kubecolor=kubectl"
                               (lib.last (lib.splitString "source $ZSH/oh-my-zsh.sh" config.environment.etc.zshrc.text));
@@ -107,6 +107,9 @@
       fzfIntegration   = let z = lib.splitString "-fzf.sh" config.environment.etc.zshrc.text; in
                          lib.length z == 2
                          && lib.all (f: lib.hasInfix "/share/fzf/${f}.zsh" (lib.last z)) [ "key-bindings" "completion" ];
+      # Chargés avant zshrc.sh, comme auto-notify
+      zshMaison        = lib.all (f: lib.hasInfix "-${f}.zsh" (lib.head (lib.splitString "-zshrc.sh" config.environment.etc.zshrc.text)))
+                           [ "fzf-tab" "jq-repl" "directory-history" ];
       dockerRootless   = config.virtualisation.docker.rootless.enable;
       libvirtAvecGui   = config.virtualisation.libvirtd.enable && config.programs.virt-manager.enable;
       motDePasseSops   = config.users.users.moi.hashedPasswordFile == config.sops.secrets."users/moi-password".path

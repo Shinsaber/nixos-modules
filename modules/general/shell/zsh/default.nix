@@ -14,7 +14,6 @@ with types;
       nixpkgs.overlays = [
         (self: super: {
           zsh-autopair            = super.callPackage ./plugin/zsh-autopair.nix { };
-          #zsh-fzf-history-search  = super.callPackage ./plugin/zsh-fzf-history-search.nix { };
         })
       ];
 
@@ -59,7 +58,7 @@ with types;
 
         ohMyZsh = {
           enable = true;
-          # helm, kubectl et docker : ajoutés par les blocs plus bas si l'outil est installé
+          # helm, kubectl, terraform et docker : ajoutés par les blocs plus bas si l'outil est installé
           plugins = [
             "git"
             "sudo"
@@ -81,6 +80,9 @@ with types;
           "export CITY=${escapeShellArg config.shincraft.shell.weatherCity}"}
         # Avant zshrc.sh, qui se termine par `exec tmux`
         source ${./plugin/auto-notify.zsh}
+        source ${./fzf-tab.zsh}
+        source ${./plugin/jq-repl.zsh}
+        source ${./plugin/directory-history.zsh}
         source ${./zshrc.sh}
         source ${./fzf.sh}
         source ${pkgs.fzf}/share/fzf/key-bindings.zsh
@@ -96,7 +98,7 @@ with types;
     # Kubernetes : outils installés par home-manager (home-config.kube.enable d'au moins un utilisateur)
     (mkIf (cfg.enable && kube) {
       programs.zsh = {
-        ohMyZsh.plugins = [ "helm" "kubectl" ];
+        ohMyZsh.plugins = [ "helm" "kubectl" "terraform" ];
         shellAliases = {
           kctx    = "kubectx";
           kns     = "kubens";
