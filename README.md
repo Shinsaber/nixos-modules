@@ -128,6 +128,7 @@ config.shincraft.server
 │  │  ├──port        = Backend port (default: 80)
 │  │  ├──protocol    = Backend protocol: http (default) or https
 │  │  ├──maxBodySize = client_max_body_size (ex. "16G")
+│  │  ├──readTimeout = proxy_read_timeout (ex. "300s", défaut : 60s)
 │  │  └──allowFrom   = Allowed networks, others get 403 (ex. VPN)
 │  ├──rejectUnknownHosts = Host inconnu : connexion fermée (444) et TLS refusé (défaut : true)
 │  ├──hstsMaxAge         = HSTS des sous-domaines sauf si le backend envoie le sien (défaut : 1 an, null : aucun)
@@ -258,6 +259,16 @@ config.shincraft.server
 │  ├──dns             = Serveurs DNS IPv4 des projets
 │  ├──blockedNetworks = Réseaux injoignables depuis les projets (défaut : réseaux privés)
 │  ├──plugins         = Plugins de tous les projets, construits par Nix : terminal, project-stats, claude-usage, scheduled-prompts (non libre) ou un paquet
+│  ├──voice           = Dictée vocale, à activer aussi dans les paramètres de CloudCLI (URL laissée vide)
+│  │  ├──enable      = Transcription sur la machine par whisper.cpp, un serveur pour tous les projets
+│  │  ├──package     = Paquet de whisper.cpp
+│  │  ├──model       = Modèle ggml (défaut : large-v3-turbo-q5_0)
+│  │  ├──language    = Langue dictée ou "auto" (défaut : "fr")
+│  │  ├──threads     = Fils d'exécution (défaut : 4)
+│  │  ├──port        = Port sur le localhost de chaque projet (défaut : 8178)
+│  │  ├──idleTimeout = Modèle déchargé après ce délai sans dictée (défaut : "10min")
+│  │  ├──memoryMax   = Mémoire maximale, en plus de celle des projets (défaut : "2G")
+│  │  └──timeout     = Durée maximale d'une transcription en secondes (défaut : 300 ; readTimeout sur le reverse proxy)
 │  └──projects."<nom>" = Utilisateur Unix, localhost, Docker rootless et dossier propres au projet
 │     ├──id        = Numéro unique et définitif (UID 2000 + id)
 │     ├──hostName  = Domaine du projet (vhost nginx local, TLS sur le reverse proxy ; à réserver au VPN)

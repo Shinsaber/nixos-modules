@@ -24,13 +24,13 @@ let
     http.server.ThreadingHTTPServer(("0.0.0.0", 80), H).serve_forever()
   '';
 
-  # Deux VM indépendantes, à lancer en parallèle : `fichiers` (dossiers, Docker, redémarrage) et `reseau`
-  test = { nom, reseau, script }: pkgs.testers.runNixOSTest {
+  # Tests indépendants, à lancer en parallèle : `fichiers` (dossiers, Docker, redémarrage), `reseau` et `voix`
+  test = { nom, reseau, script, reglages ? {} }: pkgs.testers.runNixOSTest {
   name = "cloudcli-${nom}";
   globalTimeout = 300;
 
   nodes = { serveur = { pkgs, ... }: {
-    imports = [ ../../modules/server/cloudcli ];
+    imports = [ ../../modules/server/cloudcli reglages ];
     virtualisation = { memorySize = 2048; cores = 2; diskSize = 4096; vlans = [ 1 ]; };
     networking.interfaces.eth1.ipv4.routes = [{ address = "203.0.113.0"; prefixLength = 24; via = "192.168.1.1"; }];
     environment.systemPackages = [ pkgs.python3 pkgs.curl.bin ];
@@ -85,6 +85,55 @@ let
   };
 in
 {
+  # Dictée : petit modèle et enregistrement en anglais fourni par whisper.cpp
+  voix = test { nom = "voix"; reseau = false;
+    reglages.shincraft.server.cloudcli.voice = {
+      enable      = true;
+      language    = "en";
+      threads     = 2;
+      idleTimeout = "5s";
+      model       = pkgs.fetchurl {
+        url  = "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.bin";
+        hash = "sha256-vgfgSOHlma1GNByNKhNWRQl6U4IhZ4t6zdGxkZxuGyE=";
+      };
+    };
+    script = ''
+
+    # Mêmes formats que les navigateurs : WebM (Chrome, Firefox) et MP4 (Safari)
+    for ext in ("webm", "mp4"):
+        serveur.succeed(f"${pkgs.ffmpeg-headless}/bin/ffmpeg -loglevel error -i ${pkgs.whisper-cpp.src}/samples/jfk.wav /tmp/dictee.{ext}; chmod 644 /tmp/dictee.{ext}")
+        for p in ("alice", "bob"):
+            serveur.succeed(f"install -m 644 /tmp/dictee.{ext} /srv/cloudcli/{p}/tmp/")
+
+    def dictee(projet, ext):
+        texte = ok(projet, f"curl -sf -m 120 -F file=@/tmp/dictee.{ext} -F model=whisper-1 $VOICE_API_BASE_URL/audio/transcriptions")
+        assert "country" in texte, texte
+
+    with subtest("Modèle chargé à la première dictée seulement"):
+        serveur.fail("systemctl is-active voice-cloudcli.service")
+        dictee("alice", "webm")
+        serveur.succeed("systemctl is-active voice-cloudcli.service")
+
+    with subtest("Le second projet utilise le même serveur"):
+        avant = serveur.succeed("systemctl show -P InvocationID voice-cloudcli")
+        dictee("bob", "mp4")
+        assert avant == serveur.succeed("systemctl show -P InvocationID voice-cloudcli")
+
+    with subtest("Whisper sans réseau, invisible de la machine"):
+        serveur.fail("curl -s -m 4 http://127.0.0.1:8178/health")
+        serveur.fail("nsenter -t $(systemctl show -P MainPID voice-cloudcli) -n ${pkgs.iproute2}/bin/ip route get 192.168.1.2")
+
+    with subtest("Modèle déchargé sans dictée, puis rechargé"):
+        serveur.wait_until_fails("systemctl is-active voice-cloudcli.service", timeout=60)
+        dictee("bob", "webm")
+
+    with subtest("Dictée disponible après un redémarrage"):
+        serveur.shutdown(); serveur.start(); pret()
+        serveur.succeed("test -z \"$(journalctl -b | grep -i 'ordering cycle')\"")
+        serveur.succeed("install -m 644 ${pkgs.whisper-cpp.src}/samples/jfk.wav /srv/cloudcli/alice/tmp/dictee.wav")
+        dictee("alice", "wav")
+  ''; };
+
   fichiers = test { nom = "fichiers"; reseau = false; script = ''
 
     with subtest("Dossiers étanches, même après chmod 777"):

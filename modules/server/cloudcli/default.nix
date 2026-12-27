@@ -91,6 +91,8 @@ in
 with lib;
 with types;
 {
+  imports = [ ./voice.nix ];
+
   options.shincraft.server.cloudcli = {
     enable = mkEnableOption "Install CloudCLI (sessions Claude Code à distance), une instance isolée par projet";
 

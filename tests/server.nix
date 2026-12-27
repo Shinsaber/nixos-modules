@@ -29,7 +29,7 @@
           enable = true;
           mail   = "admin@mondomaine.fr";
           domain."mondomaine.fr" = {
-            files = { host = "192.168.1.20"; maxBodySize = "16G"; allowFrom = [ "10.8.0.0/24" ]; };
+            files = { host = "192.168.1.20"; maxBodySize = "16G"; readTimeout = "300s"; allowFrom = [ "10.8.0.0/24" ]; };
             idm   = { host = "192.168.1.30"; port = 8443; protocol = "https"; };
             ntfy  = { host = "127.0.0.1"; port = 2586; };   # ntfy sur cette machine (vhost = false)
           };
@@ -152,7 +152,7 @@
                           && !(config.programs.zsh.shellAliases ? kubectl)
                           && !lib.hasInfix "kubecolor" config.environment.etc.zshrc.text;
       nginxAllowFrom    = lib.hasInfix "allow 10.8.0.0/24;" files.extraConfig && lib.hasInfix "deny all;" files.extraConfig
-                          && lib.hasInfix "client_max_body_size 16G;" files.extraConfig;
+                          && lib.hasInfix "client_max_body_size 16G;" files.extraConfig && lib.hasInfix "proxy_read_timeout 300s;" files.extraConfig;
       nginxBackendHttps = lib.hasPrefix "https://" vhosts."idm.mondomaine.fr".locations."/".proxyPass;
       fail2banNginx     = config.services.fail2ban.enable
                           && lib.all (j: config.services.fail2ban.jails ? ${j}) [ "nginx-scan" "nginx-sensitive" "nginx-botsearch" "nginx-bad-request" "nginx-forbidden" "nginx-limit-req" "sshd" ]

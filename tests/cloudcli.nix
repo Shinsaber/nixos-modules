@@ -19,6 +19,7 @@
         dns             = [ "192.168.1.53" ];
         blockedNetworks = [ "10.0.0.0/8" "192.168.0.0/16" ];
         plugins         = [ "terminal" "project-stats" ];
+        voice           = { enable = true; model = "/var/lib/modele.bin"; language = "auto"; threads = 2; port = 8200; idleTimeout = "5min"; memoryMax = "3G"; timeout = 120; };
         projects = {
           site = { id = 1; hostName = "site.dev.mondomaine.fr"; appName = "Mon site"; packages = [ pkgs.hello ]; memoryMax = "4G"; cpuQuota = "200%";
                    plugins = [ "claude-usage" "scheduled-prompts" "claude-usage" ]; };
@@ -32,6 +33,9 @@
     let
       site   = config.systemd.services.cloudcli-site;
       infra  = config.systemd.services.cloudcli-infra;
+      relais  = config.systemd.services.voice-cloudcli-site;
+      whisper = config.systemd.services.voice-cloudcli.serviceConfig;
+      sansVoix = (extendModules { modules = [ ({ lib, ... }: { shincraft.server.cloudcli.voice.enable = lib.mkForce false; }) ]; }).config;
       table  = config.environment.etc."cloudcli/firewall.nft".text;
       montes = s: lib.filter (lib.hasInfix "/.claude-code-ui/plugins/") s.serviceConfig.BindReadOnlyPaths;
       echoue = module: lib.any (a: !a.assertion) (extendModules { modules = [ module ]; }).config.assertions;
@@ -71,5 +75,20 @@
                                config.systemd.tmpfiles.rules;
       idEnDouble           = echoue { shincraft.server.cloudcli.projects.autre.id = 1; };
       dockerRootRefuse     = echoue { virtualisation.docker.enable = true; };
+      # Dictée : écoute dans l'espace réseau du projet, relais et whisper dans un autre, sans réseau
+      voixDuProjet         = site.environment.VOICE_API_BASE_URL == "http://127.0.0.1:8200/v1"
+                          && site.environment.VOICE_TIMEOUT_MS == "120000";
+      voixEcoute           = config.systemd.sockets.voice-cloudcli-site.listenStreams == [ "127.0.0.1:8200" ]
+                          && config.systemd.sockets.voice-cloudcli-site.socketConfig.NetworkNamespacePath == "/run/netns/cc-site"
+                          && config.systemd.sockets ? voice-cloudcli-infra;
+      voixRelais           = relais.unitConfig.JoinsNamespaceOf == "voice-cloudcli.service" && relais.serviceConfig.PrivateNetwork
+                          && lib.hasInfix "--exit-idle-time=5min 127.0.0.1:8200" relais.serviceConfig.ExecStart;
+      voixServeur          = whisper.PrivateNetwork && whisper.MemoryMax == "3G"
+                          && lib.all (x: lib.hasInfix x whisper.ExecStart)
+                               [ "/v1/audio/transcriptions" "--model /var/lib/modele.bin" "--language auto" "--threads 2" "--port 8200" "--convert" ];
+      voixALaDemande       = config.systemd.services.voice-cloudcli.wantedBy == [] && config.systemd.services.voice-cloudcli.unitConfig.StopWhenUnneeded;
+      voixDelaiNginx       = lib.hasInfix "proxy_read_timeout 120s;" config.services.nginx.virtualHosts."site.dev.mondomaine.fr".locations."/".extraConfig;
+      voixFacultative      = !(sansVoix.systemd.services ? voice-cloudcli) && sansVoix.systemd.sockets.voice-cloudcli-site or null == null
+                          && !(sansVoix.systemd.services.cloudcli-site.environment ? VOICE_API_BASE_URL);
     };
 }

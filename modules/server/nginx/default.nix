@@ -25,6 +25,12 @@ let
         example     = "16G";
         description = "Taille maximale d'une requête (`client_max_body_size`, 1m par défaut dans nginx)";
       };
+      readTimeout = mkOption {
+        default     = null;
+        type        = nullOr str;
+        example     = "300s";
+        description = "Attente maximale d'une réponse du backend (`proxy_read_timeout`, 60s par défaut)";
+      };
       allowFrom = mkOption {
         default     = [];
         type        = listOf str;
@@ -266,6 +272,7 @@ with types;
                       # (/.well-known/acme-challenge) doit rester joignable par Let's Encrypt.
                       extraConfig = concatStringsSep "\n" (
                         optional (config.maxBodySize != null) "client_max_body_size ${config.maxBodySize};"
+                        ++ optional (config.readTimeout != null) "proxy_read_timeout ${config.readTimeout};"
                         ++ map (net: "allow ${net};") config.allowFrom
                         ++ optional (config.allowFrom != []) "deny all;"
                       );
