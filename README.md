@@ -258,6 +258,7 @@ config.shincraft.server
 │  ├──networkPrefix   = Réseaux internes, le projet <id> est en <préfixe>.<id>.2 (défaut : 10.100)
 │  ├──dns             = Serveurs DNS IPv4 des projets
 │  ├──blockedNetworks = Réseaux injoignables depuis les projets (défaut : réseaux privés)
+│  ├──allowedEndpoints = Exceptions à blockedNetworks : liste de { address, port } (TCP), ex. un serveur ntfy
 │  ├──plugins         = Plugins de tous les projets, construits par Nix : terminal, project-stats, claude-usage, scheduled-prompts (non libre) ou un paquet
 │  ├──voice           = Dictée vocale, à activer aussi dans les paramètres de CloudCLI (URL laissée vide)
 │  │  ├──enable      = Transcription sur la machine par whisper.cpp, un serveur pour tous les projets

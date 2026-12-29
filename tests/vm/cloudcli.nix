@@ -37,7 +37,8 @@ let
     shincraft.server.cloudcli = {
       enable = true;
       openFirewall = true;
-      dns = [ "192.168.1.1" ];   # dans un réseau bloqué : seul le port 53 doit passer
+      dns = [ "192.168.1.1" ];   # dans un réseau bloqué : seuls le port 53 et le service autorisé doivent passer
+      allowedEndpoints = [ { address = "192.168.1.1"; port = 8443; } ];
       projects = {
         alice = { id = 1; hostName = "alice.test"; packages = [ pkgs.python3 pkgs.curl ]; };
         bob   = { id = 2; packages = [ pkgs.python3 pkgs.curl ]; };
@@ -220,6 +221,14 @@ in
         for cible in ("192.168.1.1", "10.100.2.1:9000", "192.168.1.2:9000", "127.0.0.1:9000"):
             refuse("bob", f"curl -sf -m 4 http://{cible}")
         refuse("bob", "docker run --rm outils:test wget -T 4 -qO- http://192.168.1.1")
+
+    with subtest("Service autorisé du réseau local joignable, sur son seul port"):
+        dehors.succeed("mkdir -p /tmp/s; cd /tmp/s; for p in 8443 8444; do setsid ${pkgs.python3}/bin/python3 -m http.server $p >/dev/null 2>&1 </dev/null & done")
+        for port in (8443, 8444):
+            serveur.wait_until_succeeds(f"curl -sf -m 4 http://192.168.1.1:{port}", timeout=15)
+        ok("bob", "curl -sf -m 5 http://192.168.1.1:8443")
+        ok("bob", "docker run --rm outils:test wget -T 5 -qO- http://192.168.1.1:8443")
+        refuse("bob", "curl -sf -m 4 http://192.168.1.1:8444")
 
     with subtest("Noms résolus dans la session et dans ses conteneurs"):
         dehors.wait_for_unit("dnsmasq.service")

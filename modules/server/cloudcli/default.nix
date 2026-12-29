@@ -65,6 +65,7 @@ let
         oifname "cc-*" drop
         iifname "cc-*" meta nfproto ipv6 drop
         ${lib.optionalString (cfg.dns != []) ''iifname "cc-*" ip daddr { ${lib.concatStringsSep ", " cfg.dns} } meta l4proto { tcp, udp } th dport 53 accept''}
+        ${lib.concatMapStringsSep "\n        " (e: ''iifname "cc-*" ip daddr ${e.address} tcp dport ${toString e.port} accept'') cfg.allowedEndpoints}
         ${lib.optionalString (cfg.blockedNetworks != []) ''iifname "cc-*" ip daddr { ${blocked} } drop''}
       }
       # Les compilations Nix à empreinte fixe (téléchargements) ont le réseau de la machine, pas celui du
@@ -141,6 +142,30 @@ with types;
       type        = listOf str;
       default     = [ "10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" "169.254.0.0/16" "100.64.0.0/10" ];
       description = "Réseaux IPv4 que les projets ne peuvent pas joindre (compilations Nix de la machine comprises)";
+    };
+
+    allowedEndpoints = mkOption {
+      type        = listOf (submodule {
+        options = {
+          address = mkOption {
+            type        = strMatching "[0-9]{1,3}(\\.[0-9]{1,3}){3}";
+            example     = "192.168.1.10";
+            description = "Adresse IPv4 du service (une autre machine que celle-ci)";
+          };
+          port = mkOption {
+            type        = port;
+            example     = 443;
+            description = "Port TCP du service";
+          };
+        };
+      });
+      default     = [];
+      example     = [ { address = "192.168.1.10"; port = 443; } ];
+      description = ''
+        Services que tous les projets peuvent joindre malgré `blockedNetworks`, par exemple un serveur ntfy pour
+        les notifications. Sur un reverse proxy, le port ouvert donne accès à tous ses sites : protéger les
+        sites sensibles avec leur `allowFrom`. Les compilations Nix restent bloquées.
+      '';
     };
 
     plugins = mkOption {

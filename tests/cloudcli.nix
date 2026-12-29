@@ -18,6 +18,7 @@
         networkPrefix   = "10.200";
         dns             = [ "192.168.1.53" ];
         blockedNetworks = [ "10.0.0.0/8" "192.168.0.0/16" ];
+        allowedEndpoints = [ { address = "192.168.1.10"; port = 443; } { address = "192.168.1.11"; port = 8443; } ];
         plugins         = [ "terminal" "project-stats" ];
         voice           = { enable = true; model = "/var/lib/modele.bin"; language = "auto"; threads = 2; port = 8200; idleTimeout = "5min"; memoryMax = "3G"; timeout = 120; };
         projects = {
@@ -53,6 +54,10 @@
       sansPrivilege        = config.users.users.site.extraGroups == [] && config.users.users.site.linger;
       dnsLocalAutorise     = lib.hasInfix "ip daddr { 192.168.1.53 } meta l4proto { tcp, udp } th dport 53 accept" table;
       reseauxBloques       = lib.hasInfix "ip daddr { 10.0.0.0/8, 192.168.0.0/16 } drop" table;
+      # Exceptions acceptées avant le blocage, pour les projets seulement (pas les compilations Nix)
+      servicesAutorises    = lib.all (r: lib.hasInfix r (lib.head (lib.splitString "iifname \"cc-*\" ip daddr { 10.0.0.0/8" table)))
+                               [ "iifname \"cc-*\" ip daddr 192.168.1.10 tcp dport 443 accept" "iifname \"cc-*\" ip daddr 192.168.1.11 tcp dport 8443 accept" ]
+                          && !lib.hasInfix "192.168.1.10" (lib.last (lib.splitString "chain nix-build" table));
       # Paquets sans propriétaire : seuls ceux des compilations Nix sont filtrés en sortie
       sortieNixSeulement   = lib.hasInfix "jump nix-build" table && !lib.hasInfix "meta skgid !=" table;
       portsFermes          = !lib.elem 3100 config.networking.firewall.allowedTCPPorts;
