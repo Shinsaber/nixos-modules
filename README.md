@@ -84,7 +84,9 @@ config.shincraft
 │        └──database.enable = Install database tools (DBeaver, si gui.enable)
 ├──shell
 │  ├──vim.enable    = Activate Vim advanced config (EDITOR=vim)
-│  ├──nixvim.enable = Activate NeoVim advanced config (nixvim ; EDITOR=nvim, alias vim=nvim)
+│  ├──nixvim
+│  │  ├──enable = Activate NeoVim advanced config (nixvim ; EDITOR=nvim, alias vim=nvim)
+│  │  └──light  = Variante légère pour les serveurs : sans Claude Code ni les LSP de développement (Rust, Java, Go, TypeScript…)
 │  ├──tmux.enable   = Activate tmux advanced config (catppuccin, menu, météo ; contexte Kubernetes si un utilisateur a kube.enable)
 │  ├──weatherCity   = Ville de la météo tmux et variable CITY de zsh (défaut : détection automatique)
 │  └──zsh
@@ -557,6 +559,9 @@ voir [docs/kanidm.md](docs/kanidm.md). Secrets : [docs/secrets.md](docs/secrets.
   docker si Docker est activé
 
 ### NeoVim (`shell.nixvim.enable`)
+
+Sur un serveur, `shell.nixvim.light = true` garde le même éditeur avec les seuls LSP Nix, YAML, JSON, Bash,
+Dockerfile, Compose et nginx, sans Claude Code.
 
 - **LSP** : Nix (nil), YAML, JSON, Bash, Terraform, Docker et Compose, Helm, nginx, Java,
   Kotlin, TypeScript/ESLint, Vue, Go, Elm, Rust. Diagnostics affichés dans le texte,

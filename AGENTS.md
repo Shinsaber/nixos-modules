@@ -25,6 +25,7 @@ Sorties du flake ([flake.nix](flake.nix)) :
 | `nixosModules.server`      | `./packages` (overlay) + `./modules/server` (toujours combiné à `general`) |
 | `homeModules.general`      | `./modules/home` : home-manager seul, pour une machine sans NixOS (docs/home-manager.md) |
 | `packages.x86_64-linux.nixvim` | Neovim configuré via nixvim (`./packages/nvim`)                     |
+| `packages.x86_64-linux.nixvim-light` | Le même, variante légère pour les serveurs (`./packages/nvim/light.nix`) |
 | `nixos`, `unstable`, `home-manager` | Les nixpkgs et home-manager réexportés ; les hosts appellent `shinsaber.nixos.lib.nixosSystem` |
 
 Versions : NixOS **26.11** (`nixos`), home-manager `release-26.11`, nixvim `nixos-26.11`,
@@ -66,7 +67,7 @@ Tout nouveau dossier doit être ajouté à la liste `imports` du `default.nix` p
 
 Injectés via `_module.args` dans [flake.nix](flake.nix) (uniquement pour `general`) :
 - `unstable` : nixpkgs unstable, importé pour l'architecture du host (ex. VS Code, paquet `vscode`, dans `users/vscodium.nix`).
-- `packages.nixvim` : le paquet Neovim construit par le flake.
+- `packages.nixvim` et `packages.nixvim-light` : les paquets Neovim construits par le flake.
 
 Ils ne sont **pas** disponibles dans les modules `server` s'ils sont importés seuls.
 

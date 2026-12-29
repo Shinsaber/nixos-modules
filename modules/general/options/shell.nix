@@ -4,10 +4,13 @@
 with lib;
 with types;
 {
-  vim.enable    = mkEnableOption "Activate Vim advanced config";
-  nixvim.enable = mkEnableOption "Activate NeoVim advanced config";
-  tmux.enable   = mkEnableOption "Activate tmux advanced config";
-  weatherCity   = mkOption {
+  vim.enable  = mkEnableOption "Activate Vim advanced config";
+  nixvim = {
+    enable = mkEnableOption "Activate NeoVim advanced config";
+    light  = mkEnableOption "la variante légère de NeoVim, pour les serveurs : sans Claude Code ni les serveurs LSP de développement (Rust, Java, Go, TypeScript…)";
+  };
+  tmux.enable = mkEnableOption "Activate tmux advanced config";
+  weatherCity = mkOption {
     type        = nullOr str;
     default     = null;
     example     = "Paris";

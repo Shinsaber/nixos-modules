@@ -25,10 +25,14 @@
       forAllSystems = nixos.lib.genAttrs systems;
 
       # Neovim (nixvim) et nixpkgs unstable pour une architecture donnée
-      mkNixvim = system: nixvim.legacyPackages.${system}.makeNixvimWithModule {
+      mkNixvim = module: system: nixvim.legacyPackages.${system}.makeNixvimWithModule {
         pkgs            = import nixos { inherit system; config.allowUnfree = true; };
-        module          = import ./packages/nvim;
+        inherit module;
         extraSpecialArgs = self;
+      };
+      mkPackages = system: {
+        nixvim       = mkNixvim ./packages/nvim system;
+        nixvim-light = mkNixvim ./packages/nvim/light.nix system;
       };
       mkUnstable = system: import nix-unstable { inherit system; config.allowUnfree = true; };
 
@@ -36,7 +40,7 @@
       moduleArgs = { pkgs, ... }:
         let system = pkgs.stdenv.hostPlatform.system;
         in {
-          _module.args.packages = { nixvim = mkNixvim system; };
+          _module.args.packages = mkPackages system;
           _module.args.unstable = mkUnstable system;
         };
     in
@@ -44,7 +48,7 @@
       nixos        = nixos;
       unstable     = nix-unstable;
       home-manager = home-manager;
-      packages = forAllSystems (system: { nixvim = mkNixvim system; });
+      packages = forAllSystems mkPackages;
       checks   = forAllSystems (system: import ./tests { inherit self nixos system; });
       nixosModules = {
         general = {

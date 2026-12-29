@@ -21,7 +21,7 @@ with lib;
     })
 
     (mkIf cfg.nixvim.enable {
-      home.packages = [ packages.nixvim ];
+      home.packages = [ (if cfg.nixvim.light then packages.nixvim-light else packages.nixvim) ];
       # Prioritaire sur shell.vim (100)
       home.sessionVariables.EDITOR = mkOverride 90 "nvim";
       programs.zsh.shellAliases.vim = "nvim";

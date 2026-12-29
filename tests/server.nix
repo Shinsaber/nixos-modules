@@ -23,6 +23,7 @@
         key      = "AKIATEST";
       };
       shell.zsh.enable = true;   # sans tmux : fzf-tab doit quand même être chargé
+      shell.nixvim = { enable = true; light = true; };
 
       server = {
         nginx = {
@@ -97,6 +98,10 @@
         "ntfy/moi-password-hash" "ntfy/monitoring-token"
       ];
     in {
+      # Variante légère de Neovim : LSP des serveurs seulement
+      nixvimLeger      = lib.any (p: p ? config.plugins.lsp && (let c = p.config.plugins; in
+                           c.lsp.servers.nil_ls.enable && !c.lsp.servers.rust_analyzer.enable && !c.claudecode.enable))
+                         config.environment.systemPackages;
       # ntfy derrière le proxy de la machine : accès refusé sans compte, secrets en credentials,
       # configuration complète écrite au démarrage ; pas de vhost local (celui du sous-domaine sert,
       # sans tampon pour les abonnements en flux continu)
