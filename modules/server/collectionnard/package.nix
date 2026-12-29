@@ -4,14 +4,14 @@
 #
 # Mise à jour : changer `version`, puis remplacer les trois hashes par `lib.fakeHash` un par un
 # et reprendre la valeur donnée par l'erreur de `nix build` (src, puis vendorHash, puis npmDepsHash).
-{ lib, fetchFromGitHub, fetchurl, buildGoModule, buildNpmPackage, go_1_27, nodejs_22 }:
+{ lib, fetchFromGitHub, fetchurl, buildGoModule, buildNpmPackage, go_1_27, nodejs_26 }:
 
 let
-  version = "v0.9.0";
+  version = "v1.0.0";
 
   # Go ≥ 1.27.5 (GO-2026-7037 à 7039, 7049, 7051, 7052 : net/http, mime/multipart, encoding/json, signalées par
-  # govulncheck sur le binaire compilé en 1.27.4), comme le flake et l'image de Collectionnard v0.9.0. nixpkgs en est
-  # à 1.27.4 le 2026-12-26 : source officielle de go.dev, empreinte reprise du flake amont. La surcharge s'efface
+  # govulncheck sur le binaire compilé en 1.27.4), comme le flake et l'image de Collectionnard v1.0.0. nixpkgs en est
+  # à 1.27.4 le 2026-12-28 : source officielle de go.dev, empreinte reprise du flake amont. La surcharge s'efface
   # d'elle-même quand nixpkgs fournit go_1_27 ≥ 1.27.5 (la retirer alors).
   go = if lib.versionAtLeast go_1_27.version "1.27.5" then go_1_27
        else go_1_27.overrideAttrs (old: rec {
@@ -26,7 +26,7 @@ let
     owner = "Shinsaber";
     repo  = "collectionnard";
     rev   = "${version}";
-    hash  = "sha256-eBgXUOtGq1uAOC5aToZbH/lPHzxz3pCtstgprEDSx9E=";
+    hash  = "sha256-/gs1lkqcqUf7ckAAkifI8EZvT4K0/6yOysIWy9AQS4Y=";
   };
 
   meta = {
@@ -40,7 +40,7 @@ in
     pname = "collectionnard-server";
     inherit version src;
     sourceRoot = "${src.name}/server";
-    vendorHash = "sha256-YviXFwJLWqS32AGNol1ZHcDjkEiCBuE12GZD2Kpnbxk=";
+    vendorHash = "sha256-SGIAiOpdIYWOP5PRbUhsyPfxpiVlaHLM2ZX0lG2AaPI=";
     # Seul le serveur : internal/tools/covercheck est un outil de la CI
     subPackages = [ "." ];
 
@@ -62,8 +62,8 @@ in
     pname = "collectionnard-web";
     inherit version src;
     sourceRoot  = "${src.name}/web";
-    nodejs      = nodejs_22;
-    npmDepsHash = "sha256-GoxDo66mtohL/OFja1Aod3QZ4njOa3Mhs/P0do3Se+E=";
+    nodejs      = nodejs_26;
+    npmDepsHash = "sha256-rX97WFSk5+aN3xyPmFN+cvgXp/YlJBYyQocI+Hrr9gc=";
 
     installPhase = ''
       runHook preInstall

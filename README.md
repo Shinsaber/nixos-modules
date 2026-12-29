@@ -344,7 +344,8 @@ config.shincraft.server
 
 Collectionnard : version et hashes dans `package.nix` ; administration avec la commande
 `colec-server` (lancée sous l'utilisateur du service), ex. `colec-server create-user <nom> <email> --admin`
-puis `colec-server install-domain --all`.
+puis `colec-server install-domain --all`. La version 1.0 part d'une base vide : celle d'une version 0.x est refusée
+au démarrage (`journalctl -u collectionnard-migrate`).
 
 > Les secrets (RomM, Kanidm, S3 et OIDC de Nextcloud) passent par sops-nix
 > (`shincraft.system.sops`) : noms attendus et mise en place dans [docs/secrets.md](docs/secrets.md).

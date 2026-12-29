@@ -5,6 +5,11 @@ let
   sops = config.shincraft.system.sops.enable;
 
   user        = "collectionnard";
+  # Deux rôles PostgreSQL, comme le docker-compose.prod.yml amont : `collectionnard`, propriétaire de la base, ne sert
+  # qu'aux migrations ; le serveur se connecte avec `colec_app` (nom fixé par la migration), qui ne peut ni toucher au
+  # schéma ni effacer le journal de modération. Chacun a son utilisateur système (auth peer, voir identMap).
+  appRole     = "colec_app";
+  migrateUser = "${user}-migrate";
   stateDir    = "/var/lib/collectionnard";
   uploadDir   = "${stateDir}/uploads";
   secretName  = "collectionnard/jwt-secret";
@@ -14,7 +19,7 @@ let
 
   # PostgreSQL local en auth peer (socket Unix) : aucun mot de passe
   baseEnv = {
-    DATABASE_URL   = "postgres://${user}@/${user}?host=/run/postgresql";
+    DATABASE_URL   = "postgres://${appRole}@/${user}?host=/run/postgresql";
     MIGRATIONS_DIR = "${cfg.package}/share/collectionnard/db/migrations";
   };
 
@@ -27,6 +32,36 @@ let
     # LOG_DIR non posé : journal du serveur (adresses IP des requêtes comprises) dans journald, dont la
     # conservation est celle de la machine (et de la supervision si elle reçoit le journal)
   } // cfg.settings;
+
+  # Commun au serveur et à la migration
+  hardening = {
+    UMask                   = "0027";
+    NoNewPrivileges         = true;
+    CapabilityBoundingSet   = "";
+    AmbientCapabilities     = "";
+    ProtectSystem           = "strict";
+    ProtectHome             = true;
+    PrivateTmp              = true;
+    PrivateDevices          = true;
+    DevicePolicy            = "closed";
+    ProtectProc             = "invisible";
+    ProcSubset              = "pid";
+    ProtectHostname         = true;
+    ProtectClock            = true;
+    ProtectKernelTunables   = true;
+    ProtectKernelModules    = true;
+    ProtectKernelLogs       = true;
+    ProtectControlGroups    = true;
+    RestrictNamespaces      = true;
+    RestrictRealtime        = true;
+    RestrictSUIDSGID        = true;
+    LockPersonality         = true;
+    MemoryDenyWriteExecute  = true;
+    RemoveIPC               = true;
+    SystemCallArchitectures = "native";
+    SystemCallFilter        = [ "@system-service" "~@privileged" ];
+    SystemCallErrorNumber   = "EPERM";
+  };
 
   # Le secret est lu depuis le credential systemd (fichier sops ou fourni par le host)
   startScript = pkgs.writeShellScript "collectionnard-start" ''
@@ -132,65 +167,76 @@ with types;
     };
     users.groups.${user} = {};
 
+    users.users.${migrateUser} = {
+      isSystemUser = true;
+      group        = migrateUser;
+    };
+    users.groups.${migrateUser} = {};
+
     environment.systemPackages = [ cli ];
 
     services.postgresql = {
       enable          = true;
       ensureDatabases = [ user ];
-      # Propriétaire de sa base : les migrations créent les extensions pgcrypto et unaccent
-      ensureUsers     = [{ name = user; ensureDBOwnership = true; }];
+      ensureUsers     = [
+        # Propriétaire de sa base : les migrations créent les extensions pgcrypto et unaccent
+        { name = user; ensureDBOwnership = true; }
+        # Créé ici : la migration, qui n'a pas CREATEROLE, lui donne seulement ses droits
+        { name = appRole; }
+      ];
+      # Le serveur ne peut pas prendre le rôle propriétaire, malgré le nom de son utilisateur
+      authentication  = ''
+        local all ${user} peer map=${user}
+        local all ${appRole} peer map=${user}
+      '';
+      identMap        = ''
+        ${user} ${migrateUser} ${user}
+        ${user} ${user} ${appRole}
+      '';
+    };
+
+    # Migrations en attente, relancées à chaque démarrage du serveur (jamais de jeu de démonstration). Une base créée
+    # par une version 0.x est refusée : la 1.0 part d'une base vide.
+    systemd.services.collectionnard-migrate = {
+      description = "Collectionnard (migrations de la base)";
+      requires    = [ "postgresql.target" ];
+      after       = [ "postgresql.target" ];
+      environment = baseEnv // {
+        DATABASE_URL  = "postgres://${user}@/${user}?host=/run/postgresql";
+        SEED_ON_EMPTY = "false";
+        LOG_FORMAT    = "text";
+      };
+
+      serviceConfig = hardening // {
+        Type                    = "oneshot";
+        User                    = migrateUser;
+        Group                   = migrateUser;
+        ExecStart               = "${getExe cfg.package} migrate";
+        RestrictAddressFamilies = [ "AF_UNIX" ];
+      };
     };
 
     systemd.services.collectionnard = {
       description = "Collectionnard (API)";
       wantedBy    = [ "multi-user.target" ];
-      requires    = [ "postgresql.target" ];
-      after       = [ "postgresql.target" "network-online.target" ];
+      requires    = [ "postgresql.target" "collectionnard-migrate.service" ];
+      after       = [ "postgresql.target" "collectionnard-migrate.service" "network-online.target" ];
       wants       = [ "network-online.target" ];
       environment = serverEnv;
 
-      serviceConfig = {
+      serviceConfig = hardening // {
         User             = user;
         Group            = user;
         StateDirectory   = [ "collectionnard" "collectionnard/uploads" ];
         StateDirectoryMode = "0750";
         WorkingDirectory = stateDir;
         LoadCredential   = [ "jwt-secret:${jwtSecret}" ];
-        # Migrations en attente appliquées à chaque démarrage (jamais de jeu de démonstration)
-        ExecStartPre     = "${getExe cfg.package} migrate";
         ExecStart        = startScript;
         Restart          = "on-failure";
         RestartSec       = "5s";
 
-        # Durcissement : seul le dossier d'état est inscriptible ; réseau sortant conservé
-        # (Wikidata, BnF, MusicBrainz, TVmaze)
-        UMask                   = "0027";
-        NoNewPrivileges         = true;
-        CapabilityBoundingSet   = "";
-        AmbientCapabilities     = "";
-        ProtectSystem           = "strict";
-        ProtectHome             = true;
-        PrivateTmp              = true;
-        PrivateDevices          = true;
-        DevicePolicy            = "closed";
-        ProtectProc             = "invisible";
-        ProcSubset              = "pid";
-        ProtectHostname         = true;
-        ProtectClock            = true;
-        ProtectKernelTunables   = true;
-        ProtectKernelModules    = true;
-        ProtectKernelLogs       = true;
-        ProtectControlGroups    = true;
+        # Seul le dossier d'état est inscriptible ; réseau sortant conservé (Wikidata, BnF, MusicBrainz, TVmaze)
         RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" ];
-        RestrictNamespaces      = true;
-        RestrictRealtime        = true;
-        RestrictSUIDSGID        = true;
-        LockPersonality         = true;
-        MemoryDenyWriteExecute  = true;
-        RemoveIPC               = true;
-        SystemCallArchitectures = "native";
-        SystemCallFilter        = [ "@system-service" "~@privileged" ];
-        SystemCallErrorNumber   = "EPERM";
       };
     };
 
@@ -198,9 +244,13 @@ with types;
     services.nginx = {
       enable = true;
       # Lectures publiques limitées par adresse IP (zone public_reads de web/nginx.conf, nommée ici pour ne
-      # pas gêner les autres vhosts de la machine)
+      # pas gêner les autres vhosts de la machine) ; une IPv6 compte par son préfixe /64
       appendHttpConfig = ''
-        limit_req_zone $binary_remote_addr zone=colec_public_reads:10m rate=10r/s;
+        map $binary_remote_addr $colec_public_reads_key {
+          "~^(?s)(?<colec_prefix>.{8}).{8}$" $colec_prefix;
+          default                            $binary_remote_addr;
+        }
+        limit_req_zone $colec_public_reads_key zone=colec_public_reads:10m rate=10r/s;
       '';
       # Journal d'accès sans query string (jetons de partage, d'invitation et de lien d'ami) :
       # format commun de modules/server/nginx
@@ -216,10 +266,10 @@ with types;
         '';
 
         locations = {
-          # Assets Vite (noms hachés) : cache long
+          # Assets Vite (noms hachés) : cache long, réponses réussies seulement (pas de « always »)
           "/assets/".extraConfig = ''
             ${securityHeaders}
-            add_header Cache-Control "public, max-age=31536000, immutable" always;
+            add_header Cache-Control "public, max-age=31536000, immutable";
             try_files $uri =404;
           '';
           # Application installable : service worker et manifeste relus à chaque visite
@@ -242,12 +292,12 @@ with types;
           # Images uploadées (noms UUID immuables) : cache long
           "/api/v1/uploads/".extraConfig = ''
             ${securityHeaders}
-            add_header Cache-Control "public, max-age=31536000, immutable" always;
+            add_header Cache-Control "public, max-age=31536000, immutable";
             proxy_pass ${api};
             ${proxyHeaders}
           '';
-          # Import du catalogue : corps jusqu'à MAX_IMPORT_SIZE (20 Mio par défaut)
-          "= /api/v1/import".extraConfig = ''
+          # Import du catalogue ou d'une collection : corps jusqu'à MAX_IMPORT_SIZE (20 Mio par défaut)
+          "~ ^/api/v1/(collections/)?import$".extraConfig = ''
             client_max_body_size 20m;
             proxy_read_timeout 120s;
             proxy_pass ${api};

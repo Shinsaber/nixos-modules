@@ -250,16 +250,24 @@
                           && config.systemd.services.nextcloud-oidc-provider.serviceConfig.RuntimeDirectory == "nextcloud-oidc-provider";
       # Collectionnard : PostgreSQL en peer, secret JWT en credential systemd, service durci
       colecService      = let svc = config.systemd.services.collectionnard; in
-                          lib.hasPrefix "postgres://collectionnard@/collectionnard?host=/run/postgresql" svc.environment.DATABASE_URL
+                          lib.hasPrefix "postgres://colec_app@/collectionnard?host=/run/postgresql" svc.environment.DATABASE_URL
                           && svc.environment.MEMBER_INVITES == "true"
                           && svc.serviceConfig.LoadCredential == [ "jwt-secret:${config.sops.secrets."collectionnard/jwt-secret".path}" ]
                           && svc.serviceConfig.ProtectSystem == "strict" && svc.serviceConfig.NoNewPrivileges
-                          && lib.elem "postgresql.target" svc.requires;
-      colecBase         = lib.elem "collectionnard" config.services.postgresql.ensureDatabases;
+                          && lib.elem "postgresql.target" svc.requires
+                          && lib.elem "collectionnard-migrate.service" svc.requires && lib.elem "collectionnard-migrate.service" svc.after;
+      # Migrations par le propriétaire de la base, sous un autre utilisateur système que le serveur
+      colecMigrate      = let svc = config.systemd.services.collectionnard-migrate; in
+                          lib.hasPrefix "postgres://collectionnard@/collectionnard?host=/run/postgresql" svc.environment.DATABASE_URL
+                          && svc.serviceConfig.User == "collectionnard-migrate" && svc.serviceConfig.ProtectSystem == "strict"
+                          && lib.hasInfix "collectionnard collectionnard-migrate collectionnard\n" config.services.postgresql.identMap
+                          && lib.hasInfix "collectionnard collectionnard colec_app\n" config.services.postgresql.identMap;
+      colecBase         = lib.elem "collectionnard" config.services.postgresql.ensureDatabases
+                          && lib.any (u: u.name == "colec_app") config.services.postgresql.ensureUsers;
       colecNginx        = let vh = vhosts."colec.mondomaine.fr"; in
                           lib.hasInfix "set_real_ip_from 192.168.1.10;" vh.extraConfig
                           && lib.hasInfix "proxy_pass http://127.0.0.1:8085;" vh.locations."/api/".extraConfig
-                          && lib.hasInfix "client_max_body_size 20m;" vh.locations."= /api/v1/import".extraConfig
+                          && lib.hasInfix "client_max_body_size 20m;" vh.locations."~ ^/api/v1/(collections/)?import$".extraConfig
                           && lib.hasInfix "Referrer-Policy no-referrer always;" vh.extraConfig
                           # Lectures publiques limitées par adresse IP (v0.9.0)
                           && lib.hasInfix "zone=colec_public_reads:10m rate=10r/s;" config.services.nginx.appendHttpConfig
