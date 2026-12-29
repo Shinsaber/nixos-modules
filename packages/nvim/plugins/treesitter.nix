@@ -1,9 +1,15 @@
 { pkgs, ... }:
 {
+  # Fichiers ouverts entièrement dépliés (sinon tout est replié à l'ouverture)
+  opts.foldlevelstart = 99;
+
   # CMP config
   plugins = {
     treesitter = {
       enable = true;
+      # Replis (za, zc, zR…) selon la syntaxe : accolades, listes, fonctions…
+      folding.enable = true;
+      highlight.enable = true;
     };
 
     treesitter-context = {

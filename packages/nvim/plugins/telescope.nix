@@ -25,6 +25,8 @@
   };
 
   plugins.fugitive.enable = true;
+  # Lignes ajoutées, modifiées ou supprimées signalées dans la marge
+  plugins.gitsigns.enable = true;
 
   # Pickers git dont l'aperçu montre le diff en couleur avec difftastic (<leader>g…)
   extraFiles."lua/shincraft/git-difft.lua".source = ./git-difft.lua;
@@ -131,6 +133,15 @@
       options = {
         silent = false;
         desc = "Chercher une commande";
+      };
+    }
+    {
+      mode = "n";
+      key = "<leader>fu";
+      action = "<cmd>Telescope undo<cr>";
+      options = {
+        silent = false;
+        desc = "Historique des annulations";
       };
     }
     {

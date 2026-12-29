@@ -564,12 +564,15 @@ voir [docs/kanidm.md](docs/kanidm.md). Secrets : [docs/secrets.md](docs/secrets.
 - **blink.cmp** : Complétion (LSP, chemins, snippets friendly-snippets, buffer, emojis)
 - **Claude Code** (claudecode.nvim, `<leader>a…`) : même intégration que l'extension VS Code
   (sélection, diagnostics, diffs à accepter ou refuser), le CLI `claude` est fourni
+- **Rétablir** : `U` (`<C-r>` sert à la navigation tmux) ; historique des annulations conservé
+  après fermeture (`<leader>fu`), sauf pour les fichiers temporaires (secrets ouverts par `sops`)
 - **Presse-papier système** (`<leader>y…`) : `<leader>yb` copie tout le buffer
 - **Telescope** : Recherche fuzzy de fichiers, de raccourcis (`<leader>fk`) et de commandes (`<leader>fc`) ;
   pickers git (`<leader>g…`) avec aperçu des diffs en couleur par difftastic
 - **Treesitter** : Coloration syntaxique avancée
+- **Replis** par treesitter (`za`, `zc`, `zM`, `zR`) : blocs, listes, fonctions ; fichiers ouverts dépliés
 - **Which-key** : Aide pour les raccourcis clavier (`<leader>?` pour ceux du buffer)
-- Interface : barbar, barbecue, noice, indent-blankline, rainbow-delimiters, thème onedark
+- Interface : barbar, barbecue, noice, gitsigns, indent-blankline, rainbow-delimiters, thème onedark
 
 ### VS Code (`home-config.vscode.enable`)
 

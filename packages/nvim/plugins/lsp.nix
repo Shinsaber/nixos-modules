@@ -7,7 +7,11 @@
       servers = {
         nil_ls = {
           enable = true;
-          settings.formatting.command = [ "${pkgs.nixpkgs-fmt}/bin/nixpkgs-fmt" ];
+          settings = {
+            formatting.command = [ "${pkgs.nixpkgs-fmt}/bin/nixpkgs-fmt" ];
+            # Télécharge les inputs manquants d'un flake sans poser la question à l'ouverture
+            nix.flake.autoArchive = true;
+          };
         };
         yamlls.enable = true;
         jsonls.enable = true;
@@ -64,6 +68,11 @@
     {
       __unkeyed = "<leader>d";
       group     = "Diagnostics";
+      mode      = [ "n" "x" ];
+    }
+    {
+      __unkeyed = "gr";
+      group     = "Code (LSP)";
       mode      = [ "n" "x" ];
     }
   ];
@@ -186,7 +195,8 @@
     }
     {
       mode = "n";
-      key = "gr";
+      # Même touche que Neovim (grn, gra, gri…) : `gr` seul attendrait la suite
+      key = "grr";
       action = "<cmd>Telescope lsp_references<cr>";
       options = {
         silent = true;

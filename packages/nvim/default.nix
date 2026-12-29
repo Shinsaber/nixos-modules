@@ -3,6 +3,7 @@ with lib;
 {
   imports = [
     ./clipboard.nix
+    ./filetypes.nix
     ./plugins/ui.nix
     ./plugins/lsp.nix
     ./plugins/cmp.nix
@@ -35,6 +36,48 @@ with lib;
         " Be smart when using tabs ;)
         set smarttab
       '';
+
+      opts = {
+        # Recherche insensible à la casse, sauf si elle contient une majuscule
+        ignorecase = true;
+        smartcase  = true;
+        # Annulations conservées après la fermeture du fichier
+        undofile   = true;
+        # Marge toujours visible : le texte ne se décale pas quand un signe apparaît
+        signcolumn = "yes";
+      };
+
+      # Fichiers temporaires (dont les secrets déchiffrés par `sops`, `sudoedit`…) : ni
+      # historique des annulations ni fichier d'échange, qui en garderaient une copie en clair
+      autoCmd = [
+        {
+          event = [ "BufNewFile" "BufReadPre" ];
+          callback.__raw = ''
+            function(args)
+              local dossiers = { "/tmp", "/var/tmp", "/dev/shm", "/run", vim.env.TMPDIR }
+              local chemin   = vim.uv.fs_realpath(args.match) or args.match
+              for _, dossier in pairs(dossiers) do
+                dossier = vim.uv.fs_realpath(dossier)
+                if dossier and vim.startswith(chemin, dossier .. "/") then
+                  vim.bo[args.buf].undofile = false
+                  vim.bo[args.buf].swapfile = false
+                  return
+                end
+              end
+            end
+          '';
+        }
+      ];
+
+      keymaps = [
+        {
+          # <C-r> sert à la navigation tmux (voir plugins/ui.nix)
+          mode   = "n";
+          key    = "U";
+          action = "<C-r>";
+          options.desc = "Rétablir";
+        }
+      ];
 
       colorschemes.onedark = {
         enable   = true;
