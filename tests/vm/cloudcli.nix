@@ -40,7 +40,7 @@ let
       dns = [ "192.168.1.1" ];   # dans un réseau bloqué : seuls le port 53 et le service autorisé doivent passer
       allowedEndpoints = [ { address = "192.168.1.1"; port = 8443; } ];
       projects = {
-        alice = { id = 1; hostName = "alice.test"; packages = [ pkgs.python3 pkgs.curl ]; };
+        alice = { id = 1; hostName = "alice.test"; previews."apercu.test" = 8000; packages = [ pkgs.python3 pkgs.curl ]; };
         bob   = { id = 2; packages = [ pkgs.python3 pkgs.curl ]; };
       };
     };
@@ -211,6 +211,11 @@ in
         refuse("bob", "curl -sf -m 4 http://10.100.1.2:8000")
         refuse("bob", "curl -sf -m 4 http://10.100.1.2:3001/health")
         refuse("bob", "docker run --rm outils:test wget -T 4 -qO- http://10.100.1.2:8000")
+
+    with subtest("Aperçu du projet joignable du réseau par son domaine, et annoncé à la session"):
+        dehors.succeed("${pkgs.curl.bin}/bin/curl -sf -m 5 -H 'Host: apercu.test' http://192.168.1.2/ | grep page-alice")
+        ok("alice", 'test "$CLOUDCLI_PREVIEWS" = https://apercu.test=8000')
+        ok("bob", 'test -z "$CLOUDCLI_PREVIEWS"')
 
     with subtest("Internet joignable, réseau local et machine hôte bloqués"):
         serveur.succeed("curl -sf -m 5 http://192.168.1.1")

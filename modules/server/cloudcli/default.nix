@@ -39,6 +39,8 @@ let
 
   perProject = f: lib.mkMerge (map f projects);
   published  = lib.filter (p: p.hostName != null) projects;
+  # Un élément par domaine d'aperçu
+  previews   = lib.concatMap (p: lib.mapAttrsToList (domain: port: { inherit p domain port; }) p.previews) projects;
 
   # Manifeste PWA du paquet, renommé : nom du raccourci créé sur un téléphone (Android)
   manifest = p: pkgs.runCommand "cloudcli-manifest-${p.name}.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
@@ -205,6 +207,17 @@ with types;
               créer le compte dès le premier démarrage. `null` : pas de vhost.
             '';
           };
+          previews = mkOption {
+            type        = attrsOf port;
+            default     = {};
+            example     = { "site-app.dev.mondomaine.fr" = 8000; };
+            description = ''
+              Domaines qui mènent à un port du projet (vhost nginx local servi en HTTP, HTTPS terminé par le reverse
+              proxy), pour consulter une page ou une application lancée dans une session. Elle doit écouter sur
+              `0.0.0.0` ; sans elle, le domaine répond 502. Les sessions connaissent ces adresses par la variable
+              `CLOUDCLI_PREVIEWS`. Aucune authentification n'est ajoutée : réserver l'accès au VPN.
+            '';
+          };
           appName = mkOption {
             type        = str;
             default     = name;
@@ -246,6 +259,10 @@ with types;
         message   = "shincraft.server.cloudcli : deux projets ont le même id.";
       }
       {
+        assertion = allUnique (map (p: p.hostName) published ++ map (v: v.domain) previews);
+        message   = "shincraft.server.cloudcli : un domaine est utilisé deux fois (hostName ou previews).";
+      }
+      {
         assertion = !config.virtualisation.docker.enable;
         message   = "shincraft.server.cloudcli : le Docker root (virtualisation.docker.enable) casserait l'isolation des projets.";
       }
@@ -284,6 +301,11 @@ with types;
       - Réseau isolé, propre à ce projet : utiliser `localhost` et les ports habituels, sans conflit possible
         avec un autre projet.
       - Pour un port à consulter depuis un navigateur : écouter sur `0.0.0.0`, port 8000 à 8099.
+      - Aperçus : la variable `CLOUDCLI_PREVIEWS` liste les adresses qui mènent à un port du projet, sous la forme
+        `https://domaine=port`, séparées par des espaces. Pour montrer un résultat à l'utilisateur, lancer le
+        serveur en arrière-plan sur un de ces ports, vérifier qu'il répond, puis donner l'adresse `https://domaine`
+        (`localhost` ne lui est pas accessible). Un serveur de développement peut devoir autoriser ce domaine
+        (`allowedHosts` de Vite…). Variable absente : aucun aperçu, le dire à l'utilisateur.
       - Docker est rootless et propre à ce projet. Pas de sudo.
       - Les autres projets et le réseau local ne sont pas joignables : ne pas chercher à contourner.
     '';
@@ -297,9 +319,24 @@ with types;
 
     networking.firewall.allowedTCPPorts = mkIf cfg.openFirewall [ 80 ];
 
-    services.nginx = mkIf (published != []) {
+    services.nginx = mkIf (published != [] || previews != []) {
       enable       = true;
-      virtualHosts = listToAttrs (map (p: nameValuePair p.hostName {
+      virtualHosts = listToAttrs (map (v: nameValuePair v.domain {
+        extraConfig    = "client_max_body_size 200m;";
+        locations."/" = {
+          proxyPass                = "http://${guestIp v.p}:${toString v.port}";
+          proxyWebsockets          = true;
+          # En-têtes recommandés, sauf le protocole : celui du navigateur (HTTPS), pas celui de ce vhost
+          recommendedProxySettings = false;
+          extraConfig              = ''
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Host $host;
+            proxy_set_header X-Forwarded-Proto https;
+          '';
+        };
+      }) previews ++ map (p: nameValuePair p.hostName {
         extraConfig    = "client_max_body_size 200m;";
         locations."/" = {
           proxyPass                = "http://${guestIp p}:${toString cfg.port}";
@@ -387,6 +424,8 @@ with types;
           SHELL           = getExe pkgs.bashInteractive;
           # Sans réponse, une demande d'autorisation est refusée après ce délai (55 s à l'origine)
           CLAUDE_TOOL_APPROVAL_TIMEOUT_MS = toString (12 * 3600 * 1000);
+        } // optionalAttrs (p.previews != {}) {
+          CLOUDCLI_PREVIEWS = concatStringsSep " " (mapAttrsToList (domain: port: "https://${domain}=${toString port}") p.previews);
         };
         serviceConfig = isolation p // {
           User             = p.name;

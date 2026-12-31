@@ -23,7 +23,8 @@
         voice           = { enable = true; model = "/var/lib/modele.bin"; language = "auto"; threads = 2; port = 8200; idleTimeout = "5min"; memoryMax = "3G"; timeout = 120; };
         projects = {
           site = { id = 1; hostName = "site.dev.mondomaine.fr"; appName = "Mon site"; packages = [ pkgs.hello ]; memoryMax = "4G"; cpuQuota = "200%";
-                   plugins = [ "claude-usage" "scheduled-prompts" "claude-usage" ]; };
+                   plugins = [ "claude-usage" "scheduled-prompts" "claude-usage" ];
+                   previews = { "site-app.dev.mondomaine.fr" = 8000; "site-doc.dev.mondomaine.fr" = 8001; }; };
           infra.id = 2;
         };
       };
@@ -65,6 +66,12 @@
       manifesteRenomme     = lib.hasSuffix "-cloudcli-manifest-site.json"
                                config.services.nginx.virtualHosts."site.dev.mondomaine.fr".locations."= /manifest.json".alias
                           && config.shincraft.server.cloudcli.projects.infra.appName == "infra";
+      apercus              = lib.mapAttrs (_: v: v.locations."/".proxyPass) (lib.filterAttrs (n: _: lib.hasPrefix "site-" n) config.services.nginx.virtualHosts)
+                             == { "site-app.dev.mondomaine.fr" = "http://10.200.1.2:8000"; "site-doc.dev.mondomaine.fr" = "http://10.200.1.2:8001"; };
+      apercusConnus        = site.environment.CLOUDCLI_PREVIEWS == "https://site-app.dev.mondomaine.fr=8000 https://site-doc.dev.mondomaine.fr=8001"
+                          && !(infra.environment ? CLOUDCLI_PREVIEWS);
+      apercuEnDouble       = echoue { shincraft.server.cloudcli.projects.infra.previews."site-app.dev.mondomaine.fr" = 8000; }
+                          && !echoue {};
       sansVhostParDefaut   = !lib.any (lib.hasInfix "infra") (lib.attrNames config.services.nginx.virtualHosts);
       proxySeul            = lib.elem 80 config.networking.firewall.allowedTCPPorts
                           && lib.hasInfix "--dport 80 -s 192.168.1.10 -j nixos-fw-accept" config.networking.firewall.extraCommands;
