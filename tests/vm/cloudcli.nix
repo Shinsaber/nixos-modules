@@ -158,6 +158,10 @@ in
         ok("bob", "test $(stat -c %U ~/projets/par-docker) = bob")
         ok("bob", "echo tmp > /tmp/partage; docker run --rm -v /tmp:/t outils:test grep tmp /t/partage")
 
+    with subtest("Docker du projet dans le plugin terminal, qui ne reçoit que PATH et HOME"):
+        assert "c-alice" in ok("alice", "env -i HOME=$HOME PATH=$PATH USER=alice $SHELL -ic 'docker ps'")
+        assert "c-alice" not in ok("bob", "env -i HOME=$HOME PATH=$PATH USER=bob $SHELL -ic 'docker ps -a'")
+
     with subtest("Un conteneur de bob qui monte /srv ne voit pas alice"):
         refuse("bob", "docker run --rm --privileged -v /srv:/srv outils:test cat /srv/cloudcli/alice/home/projets/secret")
 

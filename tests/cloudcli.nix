@@ -52,6 +52,8 @@
       limites              = config.systemd.slices.user-2001.sliceConfig.MemoryMax == "4G"
                           && config.systemd.slices.user-2001.sliceConfig.CPUQuota == "200%";
       dockerRootless       = config.virtualisation.docker.rootless.enable && !config.virtualisation.docker.enable;
+      dockerDansLeTerminal = lib.hasInfix ''/srv/cloudcli/site/home) export DOCKER_HOST="unix:///run/user/2001/docker.sock" ;;'' config.environment.extraInit
+                          && lib.hasInfix ''/srv/cloudcli/infra/home) export DOCKER_HOST="unix:///run/user/2002/docker.sock" ;;'' config.environment.extraInit;
       sansPrivilege        = config.users.users.site.extraGroups == [] && config.users.users.site.linger;
       dnsLocalAutorise     = lib.hasInfix "ip daddr { 192.168.1.53 } meta l4proto { tcp, udp } th dport 53 accept" table;
       reseauxBloques       = lib.hasInfix "ip daddr { 10.0.0.0/8, 192.168.0.0/16 } drop" table;

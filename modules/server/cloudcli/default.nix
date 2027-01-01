@@ -15,6 +15,7 @@ let
   rootDir = p: "${baseDir}/${p.name}";
   homeDir = p: "${rootDir p}/home";
   tmpDir  = p: "${rootDir p}/tmp";
+  dockerHost = p: "unix:///run/user/${toString (uidOf p)}/docker.sock";
 
   resolvConf = pkgs.writeText "cloudcli-resolv.conf" (lib.concatMapStrings (ip: "nameserver ${ip}\n") cfg.dns);
 
@@ -270,6 +271,16 @@ with types;
 
     virtualisation.docker.rootless.enable = true;
 
+    # CloudCLI ne transmet à ses plugins que PATH et HOME : sans cela, `docker` ne trouve pas le Docker du projet
+    # dans le plugin terminal
+    environment.extraInit = mkIf (projects != []) ''
+      if [ -z "''${DOCKER_HOST:-}" ]; then
+        case "''${HOME:-}" in
+          ${concatMapStringsSep "\n    " (p: ''${homeDir p}) export DOCKER_HOST="${dockerHost p}" ;;'') projects}
+        esac
+      fi
+    '';
+
     users.users = perProject (p: {
       ${p.name} = {
         isNormalUser   = true;
@@ -420,7 +431,7 @@ with types;
           SERVER_PORT     = toString cfg.port;
           HOME            = homeDir p;
           WORKSPACES_ROOT = "${homeDir p}/projets";
-          DOCKER_HOST     = "unix:///run/user/${toString (uidOf p)}/docker.sock";
+          DOCKER_HOST     = dockerHost p;
           SHELL           = getExe pkgs.bashInteractive;
           # Sans réponse, une demande d'autorisation est refusée après ce délai (55 s à l'origine)
           CLAUDE_TOOL_APPROVAL_TIMEOUT_MS = toString (12 * 3600 * 1000);
