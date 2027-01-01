@@ -7,7 +7,7 @@
 { lib, fetchFromGitHub, fetchurl, buildGoModule, buildNpmPackage, go_1_27, nodejs_26 }:
 
 let
-  version = "v1.0.0";
+  version = "v1.1.2";
 
   # Go ≥ 1.27.5 (GO-2026-7037 à 7039, 7049, 7051, 7052 : net/http, mime/multipart, encoding/json, signalées par
   # govulncheck sur le binaire compilé en 1.27.4), comme le flake et l'image de Collectionnard v1.0.0. nixpkgs en est
@@ -26,7 +26,7 @@ let
     owner = "Shinsaber";
     repo  = "collectionnard";
     rev   = "${version}";
-    hash  = "sha256-/gs1lkqcqUf7ckAAkifI8EZvT4K0/6yOysIWy9AQS4Y=";
+    hash  = "sha256-fInafvg91KqSjCLBfD126qCKPKGqUxUqQDHXqEm0ThE=";
   };
 
   meta = {
@@ -63,7 +63,7 @@ in
     inherit version src;
     sourceRoot  = "${src.name}/web";
     nodejs      = nodejs_26;
-    npmDepsHash = "sha256-rX97WFSk5+aN3xyPmFN+cvgXp/YlJBYyQocI+Hrr9gc=";
+    npmDepsHash = "sha256-OYeyFShiizQjSQjgqDFfZmn5Xrtng9jwU/kop6wdtpc=";
 
     installPhase = ''
       runHook preInstall
